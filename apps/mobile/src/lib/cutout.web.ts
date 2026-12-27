@@ -1,12 +1,13 @@
 import type * as Vision from "@mediapipe/tasks-vision";
+import { dropSpecks, pieceMask, SEED_POINTS } from "@trip/core";
 
 import type { Point } from "./cutout";
 
 /*
  * Sticker cut-outs in the browser, on the device: MediaPipe's interactive segmenter (Magic Touch, Apache-2.0) lifts
- * out the object under a point, by default the middle of the photo, where a piece usually is. The mask's soft edge
- * becomes the alpha, the piece is cropped to its outline, and a white border is drawn around it like a die-cut
- * sticker. Nothing leaves the device.
+ * out the object under a point. For a new photo it tries several points and the answers vote (pieceMask in core);
+ * when the person taps the piece, it uses that point alone. The mask's soft edge becomes the alpha, the piece is
+ * cropped to its outline, and a white border is drawn around it like a die-cut sticker. Nothing leaves the device.
  */
 
 export type { Point };
@@ -102,23 +103,57 @@ const smooth = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t);
 };
 
-export async function cutOut(src: string, at: Point = { x: 0.5, y: 0.5 }): Promise<string | null> {
+interface Mask {
+  conf: Float32Array;
+  w: number;
+  h: number;
+}
+
+/** What the model lifts out at one point. */
+function maskAt(seg: Segmenter, photo: HTMLCanvasElement, at: Point): Mask | null {
+  const result = seg.segment(photo, { keypoint: { x: at.x, y: at.y } });
+  const mask = result.confidenceMasks?.[0];
+  const out = mask ? { conf: mask.getAsFloat32Array().slice(), w: mask.width, h: mask.height } : null;
+  result.close();
+  return out;
+}
+
+/** The piece in the photo: from the tapped point, or from several points that vote. */
+async function findPiece(seg: Segmenter, photo: HTMLCanvasElement, at?: Point): Promise<Mask | null> {
+  let found: Mask | null = null;
+  if (!at) {
+    const masks: Mask[] = [];
+    for (const point of SEED_POINTS) {
+      const mask = maskAt(seg, photo, point);
+      if (mask) masks.push(mask);
+      // Each point blocks for a moment; let the screen draw in between.
+      await new Promise((next) => setTimeout(next, 0));
+    }
+    const [first] = masks;
+    const conf =
+      first &&
+      pieceMask(
+        masks.map((m) => m.conf),
+        first.w,
+        first.h,
+      );
+    if (first && conf) found = { ...first, conf };
+  }
+  found ??= maskAt(seg, photo, at ?? { x: 0.5, y: 0.5 });
+  return found && { ...found, conf: dropSpecks(found.conf, found.w, found.h) };
+}
+
+/** A transparent PNG of the piece as a sticker. Without a point, it finds the piece by itself. */
+export async function cutOut(src: string, at?: Point): Promise<string | null> {
   if (!canCutOut) return null;
   const [seg, img] = await Promise.all([load(), loadImage(src)]);
   const scale = Math.min(1, WORK / Math.max(img.naturalWidth, img.naturalHeight));
   const [work, wctx] = canvas(img.naturalWidth * scale, img.naturalHeight * scale);
   wctx.drawImage(img, 0, 0, work.width, work.height);
 
-  const result = seg.segment(work, { keypoint: { x: at.x, y: at.y } });
-  const mask = result.confidenceMasks?.[0];
-  if (!mask) {
-    result.close();
-    return null;
-  }
-  const conf = mask.getAsFloat32Array().slice();
-  const mw = mask.width;
-  const mh = mask.height;
-  result.close();
+  const mask = await findPiece(seg, work, at);
+  if (!mask) return null;
+  const { conf, w: mw, h: mh } = mask;
 
   // Alpha from the mask's confidence, with a soft edge, and the outline's bounding box.
   const pixels = wctx.getImageData(0, 0, work.width, work.height);

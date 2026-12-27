@@ -29,3 +29,4 @@ export { whatsLeft, type LeftItem, type TripProgress } from "./left";
 export * from "./trends";
 export * from "./stylist";
 export * from "./stylist-grade";
+export { SEED_POINTS, pieceMask, dropSpecks } from "./piece-mask";

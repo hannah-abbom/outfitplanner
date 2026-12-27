@@ -187,8 +187,11 @@ prototype's guessing from the URL. Outfit planning streams its progress to the p
 
 Pieces are shown as stickers (WRD-07), so a closet of mixed photos, screenshots and drawings reads as one set. On the
 web the piece is cut out of its photo on the device with MediaPipe's interactive segmenter (the Magic Touch model,
-Apache-2.0): the mask under a point, the middle of the photo unless the person taps elsewhere, becomes the alpha, and
-a white border is stamped around the outline. MediaPipe is loaded as a plain script from `public/cutout/` rather than
+Apache-2.0). The model answers "what is under this point?", so a new photo is tried from nine points: answers that are
+really the floor or the bed run off the photo's edges and are dropped, the rest vote, and two similar shapes are kept
+as a pair of shoes (`pieceMask` in core). A tap on the photo uses that point alone. The mask becomes the alpha and a
+white border is stamped around the outline. On 30 random photos from a public clothing dataset it got 28 right; the
+misses were small pairs of shoes, and hangers and tags stay on. MediaPipe is loaded as a plain script from `public/cutout/` rather than
 bundled, because Metro can't bundle its dynamic import, and only when a sticker is wanted.
 `pnpm --filter @trip/mobile assets:cutout` puts the runtime there before a web export; the model ships as base64 text
 because the artifact host serves only web media types. The piece keeps the photo in `original`, so the sticker can be
