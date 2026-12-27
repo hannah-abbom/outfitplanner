@@ -71,7 +71,7 @@ function dayLine(d: StylistDay, looks: Looks): string {
 export function stylistPrompt(req: StylistRequest): string {
   const plan = daysToPlan(req);
   const trends = req.trends.trends.map((t) => `- ${t.name}: ${t.wear}`).join("\n");
-  return `You are a personal stylist planning outfits for "${clean(req.tripName)}", a honeymoon. Plan a day look and an evening look for each day listed under DAYS TO PLAN, using only the pieces in the CLOSET.
+  return `You are a personal stylist planning outfits for the trip "${clean(req.tripName)}". Plan a day look and an evening look for each day listed under DAYS TO PLAN, using only the pieces in the CLOSET.
 
 How to choose:
 - Use pieces by their id. Never invent a piece. Prefer owned pieces; use a "TO GET" piece only where it is clearly the best fit.

@@ -11,7 +11,7 @@ import {
  * refreshed, and so a suggestion that leans on a trend can say which one. Trends season the looks; they never
  * outrank the weather, the plans or what the person owns.
  *
- * This brief is made by hand. The weekly job in packages/trends drafts the same shape from tracked sources, and
+ * This brief is made by hand, and covers warm trips and a northern winter: each trend names the climates it suits. The weekly job in packages/trends drafts the same shape from tracked sources, and
  * takes over once a person has approved its drafts for a few weeks (docs/engineering/trends.md). Each trend also
  * says what it looks like in the shared vocabulary, so `matchCloset` can find a person's on-trend pieces.
  */
@@ -67,12 +67,38 @@ const WWD_CONTEMPORARY = {
   url: "https://wwd.com/fashion-news/fashion-trends/contemporary-resort-2027-trends-1239007104/",
 };
 
+const PINTEREST = {
+  title: "FashionUnited: Pinterest Predicts 2027, from Extradressed to Plaidstruck",
+  url: "https://fashionunited.com/news/fashion/pinterest-predicts-2027-from-extradressed-to-plaidstruck-what-fashion-retailers-should-plan-for/2026120876192",
+};
+const PINTEREST_ZOE = {
+  title: "The Zoe Report: Pinterest's 2027 trend predictions",
+  url: "https://www.thezoereport.com/fashion/pinterest-2027-trend-predictions",
+};
+const PINTEREST_WWD = {
+  title: "WWD: Pinterest Predicts 2027, Royalberry, Moss Boss, Pixiedusted and more",
+  url: "https://wwd.com/fashion-news/fashion-trends/pinterest-2027-trends-royalberry-moss-boss-pixiedusted-1239476585/",
+};
+const COLORS_2027 = {
+  title: "Who What Wear: from cobalt to aquamarine, the 5 biggest color trends for 2027",
+  url: "https://www.whowhatwear.com/fashion/fashion-color-trends-2027",
+};
+const SS27_ZOE = {
+  title: "The Zoe Report: spring/summer 2027 fashion trends",
+  url: "https://www.thezoereport.com/fashion/spring-summer-2027-fashion-trends",
+};
+const SS27_REPORT = {
+  title: "Who What Wear: the spring/summer 2027 report, 12 major trends",
+  url: "https://www.whowhatwear.com/fashion/trends/spring-summer-2027-fashion-trends",
+};
+
+const COLD: TrendAttributes["climates"] = ["cold", "mild"];
+
 export const TRENDS: TrendBrief = {
-  season:
-    "Southern-hemisphere high summer 2026-27: the resort 2027 collections and the spring/summer 2027 runways",
-  checkedOn: "2026-11-13",
+  season: "Winter 2026-27, resort 2027 and the spring/summer 2027 runways",
+  checkedOn: "2026-12-27",
   caveat:
-    "Gathered from web-search summaries of fashion press, trade and retailer coverage; the articles weren't read in full, and Pinterest's 2027 predictions aren't out until December.",
+    "Gathered from web-search summaries of fashion press, trade and retailer coverage; the articles weren't read in full.",
   trends: [
     {
       id: "safari-utility",
@@ -114,7 +140,14 @@ export const TRENDS: TrendBrief = {
       id: "linen-crochet-gauze",
       name: "Linen, crochet and gauze",
       wear: "Airy natural textures for an easy but put-together summer look: a linen shirt or set by day, crochet or gauze over swim.",
-      sources: [RESORT_STOCK, VACATION_IDEAS],
+      sources: [
+        RESORT_STOCK,
+        VACATION_IDEAS,
+        {
+          title: "Duru Magazine: womenswear trend spring 2027, the return of crochet",
+          url: "https://durumagazine.com/womenswear-trend-spring-2027-crochet/",
+        },
+      ],
       attributes: look({
         fabrics: ["linen", "crochet", "gauze"],
         occasions: ["beach", "city", "everyday"],
@@ -138,19 +171,97 @@ export const TRENDS: TrendBrief = {
         climates: ["hot", "warm"],
       }),
       keyPieces: [
-        key("swimsuit", ["swim"]),
         key("kaftan or cover-up", ["dress", "accessory"], ["kaftan", "cover up", "pareo", "sarong"]),
       ],
     },
     {
       id: "primary-brights",
-      name: "Sunny yellow, cobalt and true red",
-      wear: "One clear bright per look, in canary or butter yellow, cobalt or ocean blue, red or orange, against white or a neutral.",
-      sources: [SS27_PARIS, SS27_MONTH, RESORT_STOCK],
+      name: "Canary yellow, cobalt and tomato red",
+      wear: "One clear bright per look, in canary yellow, cobalt or tomato red, against white or a neutral. Bolder: tomato red head to toe.",
+      sources: [COLORS_2027, SS27_PARIS, SS27_MONTH, RESORT_STOCK],
       attributes: look({
         colors: ["yellow", "blue", "red", "orange"],
         occasions: ["beach", "dinner", "city", "everyday", "party"],
       }),
+    },
+    {
+      id: "aqua-and-light-blue",
+      name: "Aqua, and the light blues near it",
+      wear: "Pantone's colour of 2027 is Aqua Splash, a swimming-pool blue-green. One piece is enough, with chocolate brown, white, black or denim; any clear light blue gives the same lift.",
+      sources: [
+        {
+          title: "FashionUnited: what is Pantone's Color of the Year 2027? Meet Aqua Splash",
+          url: "https://fashionunited.com/news/fashion/what-is-pantones-color-of-the-year-2027-meet-aqua-splash/2026120176035",
+        },
+        {
+          title: "Marie Claire: Pantone's 2027 color of the year, Aqua Splash",
+          url: "https://marieclaire.com/fashion/celebrity-style/pantone-2027-color-of-the-year-aqua-splash",
+        },
+        COLORS_2027,
+      ],
+      attributes: look({ colors: ["light blue"], seasons: ["ss27", "2027"] }),
+    },
+    {
+      id: "gold-over-silver",
+      name: "Gold, more than silver",
+      wear: "Gold as the metal of the season: jewellery, a sandal, a bag or a gold top at night, worn with plain pieces so it does the talking.",
+      sources: [SS27_ZOE, COLORS_2027],
+      attributes: look({
+        colors: ["gold"],
+        categories: ["accessory", "shoes", "bag", "top", "dress", "bottom"],
+        seasons: ["ss27", "2027"],
+      }),
+    },
+    {
+      id: "plaid",
+      name: "Loud plaid",
+      wear: "One big plaid or check per look, a shirt, skirt or coat, with everything else plain.",
+      sources: [PINTEREST, PINTEREST_ZOE, PINTEREST_WWD],
+      attributes: look({ patterns: ["check"], seasons: ["winter 2026", "2027"] }),
+    },
+    {
+      id: "prep-meets-trail",
+      name: "Rugby shirts and Fair Isle with hiking layers",
+      wear: "A striped rugby shirt or a Fair Isle knit under a proper outdoor layer, with jeans or a pleated skirt.",
+      sources: [PINTEREST, PINTEREST_WWD],
+      attributes: look({
+        silhouettes: ["rugby", "fair isle", "fleece", "hiking"],
+        occasions: ["active", "travel", "city", "everyday"],
+        climates: COLD,
+        seasons: ["winter 2026", "2027"],
+      }),
+    },
+    {
+      id: "faux-fur-and-shearling",
+      name: "Faux-fur trim and shearling",
+      wear: "Softness at the edges: a coat or short jacket with a faux-fur collar or cuffs, or a shearling one, over slim plain layers.",
+      sources: [
+        {
+          title: "Who What Wear: the faux-fur trend of 2026",
+          url: "https://www.whowhatwear.com/fashion/trends/faux-fur-fashion-trend-2026",
+        },
+        {
+          title: "Marie Claire UK: the faux-fur-trim jacket and coat trend",
+          url: "https://www.marieclaire.co.uk/fashion/faux-fur-trim-jacket-coat-trend",
+        },
+        {
+          title: "PureWow: the coat everyone wants for winter 2026",
+          url: "https://www.purewow.com/fashion/fur-trim-puffer-trend",
+        },
+      ],
+      attributes: look({
+        fabrics: ["fur", "faux fur", "shearling"],
+        categories: ["layer", "accessory"],
+        climates: COLD,
+        seasons: ["winter 2026"],
+      }),
+    },
+    {
+      id: "purple-with-red",
+      name: "Purple with red",
+      wear: "A purple piece against a ripe red one, even if one of them is only a scarf or a shoe.",
+      sources: [PINTEREST, PINTEREST_WWD],
+      attributes: look({ colors: ["purple"], seasons: ["2027"] }),
     },
     {
       id: "olive-and-soft-greens",
@@ -191,6 +302,7 @@ export const TRENDS: TrendBrief = {
       name: "Skirts, airy volume and sculptural ruffles",
       wear: "The skirt as the centre of the look; light, billowing dresses and skirts, a sheer layer, or one bold ruffle.",
       sources: [
+        SS27_REPORT,
         SS27_PARIS,
         {
           title: "Who What Wear: Milan Fashion Week trends, spring/summer 2027",

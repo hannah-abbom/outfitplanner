@@ -4,7 +4,8 @@ import type { DayWeather } from "./weather";
 /*
  * Looks to start from, without asking anyone (OUT-07): the closet, the day's weather and its plans are enough to put
  * together a few sensible outfits by rule. They show as faint drafts on an empty look, each with the reason it was
- * picked. The stylist (stylist.ts) is the one that knows about trends; this works offline and costs nothing.
+ * picked. What's in this season tips the balance between two that would both do, never over the weather or the plans.
+ * The stylist (stylist.ts) weighs all of it with more judgement; this works offline and costs nothing.
  */
 
 export interface Idea {
@@ -24,6 +25,8 @@ export interface IdeaRequest {
   elsewhere?: ReadonlySet<string>;
   /** How often each piece is already worn on the trip. */
   worn?: Readonly<Record<string, number>>;
+  /** What to say about the pieces that are in this season, by id (trend-match.ts, `seasonNotes`). */
+  season?: Readonly<Record<string, string>>;
   count?: number;
   fmt?: (celsius: number) => string;
 }
@@ -58,7 +61,7 @@ function colours(a: ClosetItem, b: ClosetItem): number {
 }
 
 export function everydayIdeas(req: IdeaRequest): Idea[] {
-  const { slot, weather, here, elsewhere, worn = {}, count = 3 } = req;
+  const { slot, weather, here, elsewhere, worn = {}, season = {}, count = 3 } = req;
   const fmt = req.fmt ?? ((c: number) => `${c}°`);
   const plans = req.plans.map((p) => p.toLowerCase());
   const has = (list: string[]) => plans.some((p) => list.includes(p));
@@ -81,6 +84,7 @@ export function everydayIdeas(req: IdeaRequest): Idea[] {
     let s = here?.has(i.id) ? 3 : 0;
     s -= Math.min(2, worn[i.id] ?? 0);
     if (i.status === "to-get") s -= 2;
+    if (season[i.id]) s += 0.4;
     if (t !== null && t >= 27) s += i.warmth === "light" ? 1 : i.warmth === "warm" ? -3 : t >= 32 ? -1 : 0;
     if (t !== null && t <= 17) s += i.warmth === "warm" ? 1 : i.warmth === "light" ? -1 : 0;
     if (!day && i.tags.includes("dressy")) s += dinner ? 3 : 1;
@@ -166,6 +170,7 @@ export function everydayIdeas(req: IdeaRequest): Idea[] {
         weather.hi >= 27 &&
         base.every((p) => p.warmth === "light") &&
         `light, for ${fmt(weather.hi)}`,
+      base.map((p) => season[p.id]).find(Boolean),
       base.length > 0 && base.every((p) => !worn[p.id]) && "not worn yet on this trip",
       base.length === 1 && "one piece, and you're done",
     ].filter((r): r is string => typeof r === "string");

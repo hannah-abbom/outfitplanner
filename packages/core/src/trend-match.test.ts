@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { guessFromName, type ClosetItem } from "./closet";
 import { gradeExtraction, sharedRun, type ExtractionCase } from "./trend-grade";
+import { everydayIdeas } from "./ideas";
 import {
+  briefFreshness,
   climateOf,
   isKeyPiece,
   matchCloset,
   pieceToComplete,
+  seasonNotes,
   suitsTrip,
   trendReasons,
   tripContext,
@@ -168,6 +171,55 @@ describe("matching trends to a closet", () => {
       ],
     };
     expect(pieceToComplete(matchCloset([twoShort], closet))).toBeNull();
+  });
+});
+
+describe("what to say about a piece", () => {
+  const notes = seasonNotes(matchCloset(TRENDS.trends, closet));
+
+  it("says one true thing, prints and fabrics before colours, and nothing about a neutral or an unowned piece", () => {
+    expect(notes["c5"]).toBe("linen is in this season");
+    expect(notes["c6"]).toBe("yellow is in this season");
+    // White is in a trend, but it isn't news.
+    expect(matchCloset(TRENDS.trends, closet).some((m) => m.pieces.some((p) => p.id === "c3"))).toBe(true);
+    expect(notes["c3"]).toBeUndefined();
+    expect(notes["c9"]).toBeUndefined();
+    expect(notes["c10"]).toBeUndefined();
+  });
+
+  it("knows plaid by its other names", () => {
+    const checked = [piece("a", "Tartan skirt"), piece("b", "Plaid shirt"), piece("c", "Gingham dress")];
+    const plaid = matchCloset(TRENDS.trends, checked).find((m) => m.trend.id === "plaid");
+    expect(plaid?.pieces.map((p) => p.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("tips an everyday idea towards what's in, never over the weather", () => {
+    const two = [piece("plain", "Navy cotton dress"), piece("lin", "Navy linen dress")];
+    const season = seasonNotes(matchCloset(TRENDS.trends, two));
+    const ask = (hi: number, extra: Partial<ClosetItem> = {}) =>
+      everydayIdeas({
+        closet: [{ ...two[0]!, ...extra }, two[1]!],
+        slot: "day",
+        weather: {
+          date: "2027-06-01",
+          place: "Porto",
+          hi,
+          lo: 15,
+          rainChance: 0,
+          code: 0,
+          source: "forecast",
+        },
+        plans: [],
+        season,
+      })[0];
+    expect(ask(24)?.pieces[0]).toBe("lin");
+    expect(ask(24)?.why).toBe("linen is in this season");
+    expect(ask(12, { warmth: "warm" })?.pieces[0]).toBe("plain");
+  });
+
+  it("stops calling a brief this season's once it's old", () => {
+    const at = (today: string) => briefFreshness({ checkedOn: "2027-01-01" }, today);
+    expect([at("2027-01-20"), at("2027-03-01"), at("2027-06-01")]).toEqual(["fresh", "stale", "over"]);
   });
 });
 

@@ -1,6 +1,15 @@
 import type { ClosetItem } from "./closet";
+import { daysBetween } from "./dates";
+import type { IsoDate } from "./model";
 import { colorFamily, normalizeTerm } from "./trend-merge";
-import { NO_ATTRIBUTES, type Climate, type KeyPiece, type Occasion, type Trend } from "./trend-model";
+import {
+  NO_ATTRIBUTES,
+  type Climate,
+  type KeyPiece,
+  type Occasion,
+  type Trend,
+  type TrendBrief,
+} from "./trend-model";
 import type { DayWeather } from "./weather";
 
 /*
@@ -181,4 +190,78 @@ export function pieceToComplete(matches: TrendMatch[]): MissingPiece | null {
     goesWith,
     why: `You already have ${n} ${n === 1 ? "piece" : "pieces"} of "${best.match.trend.name}"; adding ${best.piece.name} would complete it.`,
   };
+}
+
+/** How long a brief can be called this season's. */
+const SEASON_DAYS = 120;
+/** After this long, the brief should say it may have moved on. */
+const STALE_DAYS = 42;
+
+/** Whether a brief still speaks for the season, needs a warning, or has had its day. */
+export function briefFreshness(
+  brief: Pick<TrendBrief, "checkedOn">,
+  today: IsoDate,
+): "fresh" | "stale" | "over" {
+  const age = daysBetween(brief.checkedOn, today);
+  return age <= STALE_DAYS ? "fresh" : age <= SEASON_DAYS ? "stale" : "over";
+}
+
+/** The words worth saying about one piece, as they read before "in this season". */
+const SAID: Readonly<Record<string, string>> = {
+  linen: "linen is",
+  crochet: "crochet is",
+  gauze: "gauze is",
+  sheer: "sheer is",
+  mesh: "mesh is",
+  lace: "lace is",
+  metallic: "shine is",
+  shearling: "shearling is",
+  fur: "faux fur is",
+  "faux fur": "faux fur is",
+  stripe: "stripes are",
+  "polka dot": "polka dots are",
+  floral: "florals are",
+  check: "checks are",
+  animal: "animal print is",
+  fringe: "fringe is",
+  ruffle: "ruffles are",
+  skirt: "skirts are",
+  slip: "slips are",
+  kaftan: "kaftans are",
+  set: "matching sets are",
+  rugby: "rugby shirts are",
+  "fair isle": "Fair Isle is",
+  utility: "utility pieces are",
+};
+
+/** Colours worth remarking on. White and black are always in. */
+const TELLING = new Set([
+  "yellow",
+  "blue",
+  "light blue",
+  "red",
+  "orange",
+  "purple",
+  "gold",
+  "olive",
+  "sage",
+  "green",
+]);
+
+/**
+ * One short, true thing to say about each owned piece that's on trend: "linen is in this season". Fabrics, prints and
+ * shapes come first; a colour is only worth saying when it's one people would notice.
+ */
+export function seasonNotes(matches: readonly TrendMatch[]): Record<string, string> {
+  const notes: Record<string, string> = {};
+  const say = (id: string, what: string | null | undefined) => {
+    if (what && !notes[id]) notes[id] = `${what} in this season`;
+  };
+  const owned = matches.flatMap((m) => m.pieces.filter((p) => !p.toGet));
+  for (const p of owned) say(p.id, p.reasons.map((r) => SAID[normalizeTerm(r)]).find(Boolean));
+  for (const p of owned) {
+    const colour = p.reasons.map((r) => /^in (.+)$/.exec(r)?.[1]).find((c) => c && TELLING.has(c));
+    say(p.id, colour && `${colour} is`);
+  }
+  return notes;
 }

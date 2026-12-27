@@ -95,6 +95,8 @@ const SAME: Readonly<Record<string, string>> = {
   checked: "check",
   checks: "check",
   gingham: "check",
+  plaid: "check",
+  tartan: "check",
   florals: "floral",
   flowers: "floral",
   "animal print": "animal",
