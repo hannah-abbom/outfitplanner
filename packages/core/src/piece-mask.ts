@@ -98,8 +98,8 @@ export function pieceMask(masks: Float32Array[], w: number, h: number): Float32A
   return piece;
 }
 
-/** Clears stray specks: anything not connected to the piece and smaller than `keep` of its largest part. */
-export function dropSpecks(mask: Float32Array, w: number, h: number, keep = 0.05): Float32Array {
+/** Which connected part each pixel belongs to (0 for none), and how big each part is. */
+function partsOf(mask: Float32Array, w: number, h: number): { part: Int32Array; sizes: number[] } {
   const part = new Int32Array(mask.length);
   const sizes = [0];
   const stack: number[] = [];
@@ -121,6 +121,19 @@ export function dropSpecks(mask: Float32Array, w: number, h: number, keep = 0.05
     }
     sizes.push(size);
   }
+  return { part, sizes };
+}
+
+/** Clears stray specks: anything not connected to the piece and smaller than `keep` of its largest part. */
+export function dropSpecks(mask: Float32Array, w: number, h: number, keep = 0.05): Float32Array {
+  const { part, sizes } = partsOf(mask, w, h);
   const least = Math.max(0, ...sizes) * keep;
   return mask.map((v, i) => ((sizes[part[i] ?? 0] ?? 0) >= least && part[i] ? v : 0));
+}
+
+/** How many things of about the same size a mask holds: 1 for a dress, 2 for a pair of shoes that don't touch. */
+export function countPieces(mask: Float32Array, w: number, h: number): number {
+  const { sizes } = partsOf(mask, w, h);
+  const most = Math.max(0, ...sizes);
+  return most ? sizes.filter((s) => s >= most * 0.4).length : 0;
 }

@@ -54,6 +54,8 @@ export const Stay = z.object({
   /** The airport the traveler arrived at before checking in, used to name the place. */
   nearAirport: z.string().nullable(),
   location: GeoPoint.nullable(),
+  /** The place's IANA time zone, when it's known from the place itself rather than its airport. */
+  timeZone: z.string().nullish(),
   room: z.string().nullable(),
   notes: z.string().nullable(),
   voucherIds: z.array(z.string()),
@@ -82,7 +84,8 @@ export const Traveler = z.object({
 export type Traveler = z.infer<typeof Traveler>;
 
 export const TripSource = z.object({
-  kind: z.literal("travefy"),
+  /** An agent's Travefy itinerary, or typed in by hand. */
+  kind: z.enum(["travefy", "manual"]),
   url: z.string().nullable(),
   importedAt: z.string(),
 });

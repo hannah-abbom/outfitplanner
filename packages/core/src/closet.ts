@@ -35,6 +35,36 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   accessory: "Accessories",
 };
 
+/** One of a kind, for naming a single piece. */
+export const CATEGORY_ONE: Record<Category, string> = {
+  top: "top",
+  bottom: "bottoms",
+  dress: "dress",
+  set: "set",
+  layer: "layer",
+  shoes: "shoes",
+  swim: "swimwear",
+  bag: "bag",
+  accessory: "accessory",
+};
+
+/** A plain name to start from: "Navy dress". */
+export function plainName(category: Category, color: string | null): string {
+  const n = [color, CATEGORY_ONE[category]].filter(Boolean).join(" ");
+  return n.charAt(0).toUpperCase() + n.slice(1);
+}
+
+/** A few pieces to stand for the whole closet: cut-outs before drawings, and as many different kinds as there are. */
+export function handful<T extends { category: Category; original?: string | null | undefined }>(
+  closet: readonly T[],
+  count: number,
+): T[] {
+  const cut = [...closet].sort((a, b) => Number(!!b.original) - Number(!!a.original));
+  const kinds = new Set<Category>();
+  const first = cut.filter((p) => !kinds.has(p.category) && kinds.add(p.category));
+  return [...first, ...cut.filter((p) => !first.includes(p))].slice(0, count);
+}
+
 export const Warmth = z.enum(["light", "mid", "warm"]);
 export type Warmth = z.infer<typeof Warmth>;
 
@@ -115,7 +145,7 @@ const COLOR_ALIASES: Readonly<Record<string, string>> = {
 };
 
 /** Colours that stand out on a game drive. */
-const BRIGHT = new Set([
+export const BRIGHT: ReadonlySet<string> = new Set([
   "white",
   "red",
   "orange",
@@ -357,6 +387,9 @@ export function lookNotes(
     const t = slot === "day" ? weather.hi : weather.lo;
     const warm = pieces.find((x) => x.warmth === "warm");
     if (warm && t >= (slot === "day" ? 27 : 22)) notes.push(`${warm.name} is warm for ${fmt(t)}`);
+    const heavy = pieces.find((x) => x.category === "bottom" && x.warmth === "mid");
+    if (heavy && slot === "day" && weather.hi >= 34)
+      notes.push(`${heavy.name} will feel warm at ${fmt(weather.hi)}`);
     if (!has("layer") && (slot === "evening" ? weather.lo <= 16 : weather.hi <= 18))
       notes.push(`Down to ${fmt(slot === "evening" ? weather.lo : weather.hi)}: add a layer`);
     const wet = weather.rainChance >= 40 || weatherKind(weather.code) === "storm";
@@ -380,6 +413,39 @@ export function lookNotes(
   if (slot === "evening" && p.has("dinner out") && !pieces.some((x) => x.tags.includes("dressy")))
     notes.push("Dinner out: add something dressy");
   return notes;
+}
+
+export interface LookLine {
+  text: string;
+  /** The look is missing something, rather than ready. */
+  needs: boolean;
+}
+
+/** One line under a look: what it still needs, or that it suits the day. Null when there's nothing to say yet. */
+export function lookLine(
+  pieces: ClosetItem[],
+  slot: LookSlot,
+  weather: DayWeather | undefined,
+  plans: string[],
+  fmt: (celsius: number) => string = (c) => `${c}°`,
+): LookLine | null {
+  if (pieces.length === 0) return null;
+  const [note] = lookNotes(pieces, slot, weather, plans, fmt);
+  if (note) return { text: note, needs: true };
+  if (!weather) return null;
+  const layered = pieces.some((p) => p.category === "layer");
+  if (slot === "evening")
+    return {
+      text: layered ? `Ready for ${fmt(weather.lo)} tonight` : `Right for ${fmt(weather.lo)} tonight`,
+      needs: false,
+    };
+  if (weather.lo > 17) return { text: `Right for ${fmt(weather.hi)}`, needs: false };
+  return {
+    text: layered
+      ? `Right for ${fmt(weather.hi)}, and a layer for ${fmt(weather.lo)} after dark`
+      : `Right for ${fmt(weather.hi)}. After dark it’s ${fmt(weather.lo)}`,
+    needs: false,
+  };
 }
 
 export interface SuitcaseLine {

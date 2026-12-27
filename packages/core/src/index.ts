@@ -25,8 +25,47 @@ export {
   type WeatherRequest,
 } from "./weather";
 export * from "./closet";
+export { garmentOf, isStriped, type Garment } from "./garment";
 export { whatsLeft, type LeftItem, type TripProgress } from "./left";
 export * from "./trends";
 export * from "./stylist";
 export * from "./stylist-grade";
-export { SEED_POINTS, pieceMask, dropSpecks } from "./piece-mask";
+export { SEED_POINTS, pieceMask, dropSpecks, countPieces } from "./piece-mask";
+export { sunTimes, zonedNow, skyOfDay, skyAt, type SunTimes, type SkyLight, type SkyStop } from "./sky";
+export {
+  tripStops,
+  labelLines,
+  shortStayName,
+  stopsOfPiece,
+  packingList,
+  kmBetween,
+  STOP_TONES,
+  type Stop,
+  type StopTone,
+  type PackLine,
+} from "./stops";
+export {
+  arrangeLook,
+  boxFor,
+  keepOnBoard,
+  leanOf,
+  BOARD,
+  type Spot,
+  type Box,
+  type Placeable,
+} from "./arrange";
+export { everydayIdeas, type Idea, type IdeaRequest } from "./ideas";
+export { dayPhrase, dontForget, type Reminder } from "./remember";
+export { inWords, capital, listWords } from "./words";
+export { makeTrip, readPlace, placeSearchUrl, type NewTrip, type NewStop, type FoundPlace } from "./new-trip";
+export { colorOfPixels, edgeOf, nearestColor } from "./color";
+export {
+  headline,
+  nextUp,
+  stopWeather,
+  aheadLine,
+  tripCountries,
+  type Headline,
+  type NextUp,
+  type StopWeather,
+} from "./ahead";

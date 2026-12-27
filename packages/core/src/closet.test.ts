@@ -4,6 +4,7 @@ import {
   colorIn,
   forgetPiece,
   guessFromName,
+  handful,
   isDressed,
   lookNotes,
   readProductPage,
@@ -182,5 +183,18 @@ describe("more kinds of piece", () => {
     expect(guessFromName("Linen sundress").category).toBe("dress");
     expect(guessFromName("Blue trikini").category).toBe("swim");
     expect(guessFromName("Silk pareo")).toMatchObject({ category: "accessory", tags: ["dressy", "beach"] });
+  });
+});
+
+describe("a handful of the closet", () => {
+  it("shows cut-outs first, and different kinds before two of one", () => {
+    const closet = [
+      piece("j", "Green jacket"),
+      piece("t1", "White tee"),
+      piece("t2", "Black tee"),
+      piece("d", "Red dress", { image: "x", original: "y" }),
+    ];
+    expect(handful(closet, 3).map((p) => p.id)).toEqual(["d", "j", "t1"]);
+    expect(handful(closet, 9)).toHaveLength(4);
   });
 });

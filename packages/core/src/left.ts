@@ -1,11 +1,12 @@
-import { isDressed, suitcase, type ClosetItem, type Looks } from "./closet";
+import { isDressed, type ClosetItem, type Looks } from "./closet";
 import { addDays, dateRange } from "./dates";
 import type { Gap, IsoDate, Trip } from "./model";
 import { dueSoon, requirementsFor, type RequirementStatus } from "./requirements";
+import { packingList, tripStops } from "./stops";
 
 /*
  * Everything still to sort out for a trip, in one list for Home: things to do, holes in the bookings, days without
- * outfits, and pieces the looks use that you don't own yet. Most urgent first.
+ * outfits, and pieces for the trip that you don't own yet. Most urgent first.
  */
 
 export type LeftItem = { id: string; urgent: boolean; date: IsoDate | null } & (
@@ -26,13 +27,15 @@ export interface TripProgress {
   trip: Trip;
   done: Record<string, boolean>;
   looks: Looks;
+  /** Names the person gave to stops, which their notes on pieces may use. */
+  titles?: Record<string, string> | undefined;
 }
 
 /** Deadlines this close count as urgent. */
 const URGENT_DAYS = 3;
 
 export function whatsLeft(
-  { trip, done, looks }: TripProgress,
+  { trip, done, looks, titles }: TripProgress,
   closet: ClosetItem[],
   today: IsoDate,
 ): LeftItem[] {
@@ -86,7 +89,7 @@ export function whatsLeft(
       urgent: (bare[0] ?? "9999") <= soon,
     });
 
-  const toGet = suitcase(looks, closet, dateRange(trip.start, trip.end))
+  const toGet = packingList(closet, tripStops(trip, titles), looks, {})
     .map((l) => l.item)
     .filter((i) => i.status === "to-get");
   if (toGet.length > 0)
