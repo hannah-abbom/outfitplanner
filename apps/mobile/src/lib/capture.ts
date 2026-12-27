@@ -14,27 +14,18 @@ export class CaptureError extends Error {}
 
 export type Draft = Partial<ClosetItem>;
 
-let pending: Draft | null = null;
-/** Hands a new piece to the editor screen without squeezing a photo into the URL. */
-export const setDraft = (d: Draft) => {
-  pending = d;
-};
-export const takeDraft = (): Draft | null => {
-  const d = pending;
-  pending = null;
-  return d;
-};
-
-/** Several photos picked at once, on their way to the photos screen. */
-let batch: Draft[] = [];
-export const setDrafts = (d: Draft[]) => {
-  batch = d;
-};
-export const takeDrafts = (): Draft[] => {
-  const d = batch;
-  batch = [];
-  return d;
-};
+let handed: { id: string; drafts: Draft[] } | null = null;
+/**
+ * Hands new pieces to the next screen without squeezing photos into its address: put the id this gives back there
+ * instead. Reading doesn't use them up, because React may prepare a screen twice before showing it.
+ */
+export function handOver(drafts: Draft[]): string {
+  const id = `new-${Date.now().toString(36)}`;
+  handed = { id, drafts };
+  return id;
+}
+export const handedOver = (id: string | undefined): Draft[] =>
+  handed && handed.id === id ? handed.drafts : [];
 
 async function keep(a: ImagePicker.ImagePickerAsset, i: number): Promise<string> {
   if (Platform.OS === "web")

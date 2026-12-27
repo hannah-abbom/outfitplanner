@@ -17,7 +17,7 @@ import { Page } from "@/components/page";
 import { StickerMaker } from "@/components/sticker-maker";
 import { Button, Chip, Eyebrow, Field, Muted, Segmented } from "@/components/ui";
 import { Fonts, Space, usePalette } from "@/constants/theme";
-import { takeDraft } from "@/lib/capture";
+import { handedOver } from "@/lib/capture";
 import { keepImage } from "@/lib/keep";
 import { newId, useStore } from "@/state/trip-store";
 
@@ -38,7 +38,7 @@ export default function PieceScreen() {
 
   const [item, setItem] = useState<ClosetItem>(() => {
     if (existing) return existing;
-    const d = takeDraft() ?? {};
+    const d = handedOver(id)[0] ?? {};
     const name = d.name ?? "";
     const guess = guessFromName(name);
     return {
@@ -53,7 +53,7 @@ export default function PieceScreen() {
       link: d.link ?? null,
       brand: d.brand ?? null,
       note: d.note ?? null,
-      status: "owned",
+      status: d.status ?? "owned",
       addedAt: new Date().toISOString(),
     };
   });

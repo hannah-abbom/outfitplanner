@@ -54,6 +54,7 @@ import { clock, dayLabel, longDay, rangeLabel, shortDate, todayIso, weekdayOf } 
 import { sampleTrip } from "@/lib/import";
 import { tripNow, useTick } from "@/lib/now";
 import { sampleCloset } from "@/lib/sample";
+import { useSeason } from "@/lib/season";
 import { useStops } from "@/lib/stops";
 import { temp } from "@/lib/weather";
 import { useStore, type TripState } from "@/state/trip-store";
@@ -721,6 +722,8 @@ function TripRow({ t }: { t: TripState }) {
 function Between() {
   const c = usePalette();
   const { trips, closet, addTrip, savePiece } = useStore();
+  const season = useSeason();
+  const top = season.yours[0];
   const last = [...trips].sort((a, b) => b.trip.end.localeCompare(a.trip.end))[0];
   const home = last ? daysBetween(last.trip.end, todayIso()) : 0;
   return (
@@ -782,6 +785,35 @@ function Between() {
           </Muted>
         )}
       </Section>
+
+      {top && (
+        <Section title="What’s in" action="See all" onAction={() => router.push("/season")}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${top.trend.name}. See what’s in this season`}
+            onPress={() => router.push("/season")}
+            style={{ gap: 12 }}
+          >
+            <Serif size={28}>{top.trend.name}</Serif>
+            <Hand size={24}>
+              {`you have ${inWords(top.pieces.length)} piece${top.pieces.length === 1 ? "" : "s"} for it`}
+            </Hand>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              {handful(
+                piecesOf(
+                  top.pieces.map((p) => p.id),
+                  closet,
+                ),
+                4,
+              ).map((p) => (
+                <View key={p.id} pointerEvents="none">
+                  <PieceThumb item={p} width={78} />
+                </View>
+              ))}
+            </View>
+          </Pressable>
+        </Section>
+      )}
       {trips.length > 0 && <Trips />}
     </Screen>
   );

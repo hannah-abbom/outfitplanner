@@ -13,6 +13,7 @@ import { Body, Button, Chip, Eyebrow, Field, Hand, Muted, Screen, Title } from "
 import { Fonts, Radius, useAppWidth, usePalette } from "@/constants/theme";
 import { useBarHeight } from "@/lib/bar";
 import { sampleCloset } from "@/lib/sample";
+import { useSeason } from "@/lib/season";
 import { useStops } from "@/lib/stops";
 import { useStore, useTrip } from "@/state/trip-store";
 
@@ -39,6 +40,7 @@ export default function ClosetScreen() {
   const { closet, savePiece } = useStore();
   const { looks, packed } = useTrip();
   const { stops } = useStops();
+  const season = useSeason();
   const [kind, setKind] = useState<Kind>("all");
   const [stop, setStop] = useState<string | null>(null);
   const [search, setSearch] = useState<string | null>(null);
@@ -193,6 +195,38 @@ export default function ClosetScreen() {
             />
           )}
         </ScrollView>
+      )}
+
+      {search === null && shownKind === "all" && !chosen && season.yours.length > 0 && (
+        <PressScale
+          accessibilityRole="button"
+          accessibilityLabel={`What’s in this season: ${plural(season.yours.length, "trend")} you already have`}
+          onPress={() => router.push("/season")}
+          to={0.98}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            minHeight: 60,
+            marginHorizontal: 24,
+            marginBottom: 14,
+            paddingHorizontal: 18,
+            borderRadius: Radius.md,
+            borderWidth: 1,
+            borderColor: c.ink,
+          }}
+        >
+          <Text style={{ fontFamily: Fonts.title, fontSize: 22, lineHeight: 28, color: c.ink }}>
+            What’s in
+          </Text>
+          <Text
+            numberOfLines={1}
+            style={{ flex: 1, fontFamily: Fonts.body, fontSize: 14, color: c.muted, textAlign: "right" }}
+          >
+            {season.yours.length} you already have
+          </Text>
+          <Icon name="chevronRight" color={c.ink} size={16} strokeWidth={1.8} />
+        </PressScale>
       )}
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, paddingHorizontal: 24 }}>

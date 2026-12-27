@@ -28,6 +28,7 @@ import { Body, Button, Eyebrow, Hand, Screen, Segmented, Title } from "@/compone
 import { Fonts, TONES, useAppWidth, usePalette } from "@/constants/theme";
 import { useBarHeight } from "@/lib/bar";
 import { shortDate, todayIso, weekdayOf } from "@/lib/format";
+import { useSeason } from "@/lib/season";
 import { useStops } from "@/lib/stops";
 import { temp } from "@/lib/weather";
 import { lookKey, useTrip } from "@/state/trip-store";
@@ -84,6 +85,7 @@ function Planner({
   const width = useAppWidth() - 48;
   const bar = useBarHeight();
   const t = useTrip();
+  const season = useSeason();
 
   const [at, setAt] = useState(() => {
     const find = (date: string | undefined) => days.findIndex((d) => d.date === date);
@@ -130,6 +132,7 @@ function Planner({
         here: new Set(here.map((i) => i.id)),
         elsewhere: new Set(elsewhere.map((i) => i.id)),
         worn: wornCount(t.looks),
+        season: season.notes,
         count: 5,
         fmt,
       })

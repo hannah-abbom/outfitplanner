@@ -7,6 +7,7 @@ import {
   TRENDS,
   type StylistAnswer,
   type StylistDay,
+  type Trend,
   type TripDay,
 } from "@trip/core";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -32,7 +33,8 @@ import {
   Title,
 } from "@/components/ui";
 import { Fonts, MAX_WIDTH, Space, usePalette } from "@/constants/theme";
-import { dayLabel } from "@/lib/format";
+import { dayLabel, shortDate } from "@/lib/format";
+import { useSeason } from "@/lib/season";
 import { getStylist, stylistErrorText, type Sample } from "@/lib/stylist";
 import { useTrip } from "@/state/trip-store";
 
@@ -74,6 +76,7 @@ export function StylistSheet({
   const c = usePalette();
   const insets = useSafeAreaInsets();
   const t = useTrip();
+  const { trends } = useSeason();
   const [sample, setSample] = useState<Sample | null | "checking">("checking");
   const [mode, setMode] = useState<Mode>("empty");
   const [wish, setWish] = useState("");
@@ -109,7 +112,7 @@ export function StylistSheet({
         days: stylistDays,
         closet: t.closet,
         looks: t.looks,
-        trends: TRENDS,
+        trends: { ...TRENDS, trends },
         mode,
         wish,
       });
@@ -237,7 +240,7 @@ export function StylistSheet({
                 The first time, claude.ai asks you to allow this page to use Claude. It uses your own Claude
                 account.
               </Muted>
-              <Trends />
+              {trends.length > 0 && <Trends trends={trends} />}
             </>
           )}
 
@@ -365,13 +368,13 @@ export function StylistSheet({
 }
 
 /** The trends the stylist was given, with where they came from. */
-function Trends() {
+function Trends({ trends }: { trends: Trend[] }) {
   const c = usePalette();
   return (
     <View style={{ marginTop: Space.lg }}>
-      <Eyebrow style={{ marginBottom: 4 }}>This season, as of {TRENDS.checkedOn}</Eyebrow>
+      <Eyebrow style={{ marginBottom: 4 }}>This season, as of {shortDate(TRENDS.checkedOn)}</Eyebrow>
       <Rule strong />
-      {TRENDS.trends.map((tr) => (
+      {trends.map((tr) => (
         <View
           key={tr.id}
           style={{

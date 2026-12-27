@@ -43,6 +43,7 @@ function Navigator() {
         <Stack.Screen name="new-trip" options={{ presentation: "modal" }} />
         <Stack.Screen name="trip-settings" options={{ presentation: "modal" }} />
         <Stack.Screen name="piece/[id]" options={{ presentation: "modal" }} />
+        <Stack.Screen name="season" options={{ presentation: "modal" }} />
         <Stack.Screen name="suitcase" />
         <Stack.Screen name="day/[date]" />
         <Stack.Screen name="flight/[id]" />

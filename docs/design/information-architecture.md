@@ -25,10 +25,11 @@ Floating bar: Home · Looks · Closet · Trip, with [ + ] beside it
 ├── Home
 │   ├── Before        days to go, what's next, the suitcase, what's left to do, the stops
 │   ├── During        today's stop under its own sky, what you're wearing, tomorrow, don't forget
-│   └── Between       where to next, the closet, every trip
+│   └── Between       where to next, the closet, what's in, every trip
 ├── Looks             a row of days; the day's look laid out as a collage in the stop's colours; the shelf of
 │                     pieces packed for that stop, which pulls up into the whole closet
 ├── Closet            turn the dial for a kind, tap a stop to narrow it, search
+│   └── What's in     this season's trends, starting from the ones the closet already has, with sources
 ├── Trip              Days | Bookings | Ready, the suitcase, settings
 └── [ + ] Add
     ├── Photos        as many as you like: each is cut out, one tap says what it is
@@ -48,6 +49,8 @@ Piece · Stay · Flight
   the same for anyone who prefers not to drag. A sideways finger scrolls the shelf, an upward one lifts a piece.
 - **A trip needs places and nights, nothing more.** An itinerary link fills in bookings; it is never required. If a
   place can't be looked up, the trip still works, without weather for it.
+- **Trends start from the closet.** What's in is shown through pieces the person owns, with at most one thing to
+  get. On a look, it only tips the balance between ideas that already suit the weather and the plans.
 - **Stops have names.** They start as the city and can be anything ("Wine country"). The label's colour then marks
   that stop everywhere: the look's card, the closet, the suitcase.
 - **The closet belongs to the person, not the trip.** Pieces carry over; looks belong to a trip.

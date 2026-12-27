@@ -6,15 +6,7 @@ import { Icon, type IconName } from "@/components/icons";
 import { Page } from "@/components/page";
 import { Button, Eyebrow, Field, Muted, Notice, Row, Strong } from "@/components/ui";
 import { Space, usePalette } from "@/constants/theme";
-import {
-  CaptureError,
-  pickPhotos,
-  readLink,
-  setDraft,
-  setDrafts,
-  takePhoto,
-  type Draft,
-} from "@/lib/capture";
+import { CaptureError, pickPhotos, readLink, handOver, takePhoto, type Draft } from "@/lib/capture";
 import { warmUpCutOut } from "@/lib/cutout";
 import { useTrip } from "@/state/trip-store";
 
@@ -35,15 +27,10 @@ export default function AddScreen() {
     setBusy(true);
     try {
       const got = await get();
-      const [first] = got;
-      if (!first) return;
-      if (got.length > 1) {
-        setDrafts(got);
-        router.replace("/photos");
-      } else {
-        setDraft(first);
-        router.replace({ pathname: "/piece/[id]", params: { id: "new" } });
-      }
+      if (!got.length) return;
+      const id = handOver(got);
+      if (got.length > 1) router.replace({ pathname: "/photos", params: { batch: id } });
+      else router.replace({ pathname: "/piece/[id]", params: { id } });
     } catch (e) {
       setError(e instanceof CaptureError ? e.message : "Something went wrong. Try again.");
     } finally {

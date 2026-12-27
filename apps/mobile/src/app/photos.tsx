@@ -7,7 +7,7 @@ import {
   type ClosetItem,
 } from "@trip/core";
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
@@ -18,7 +18,7 @@ import { PhotoTap } from "@/components/photo-tap";
 import { Sticker } from "@/components/piece";
 import { Body, Button, Chip, Field, Muted, Segmented } from "@/components/ui";
 import { Fonts, Radius, useAppWidth, usePalette } from "@/constants/theme";
-import { pickPhotos, takeDrafts, type Draft } from "@/lib/capture";
+import { handedOver, pickPhotos, type Draft } from "@/lib/capture";
 import { canCutOut, cutOut, type Cut, type CutFrom, type Point } from "@/lib/cutout";
 import { keepImage } from "@/lib/keep";
 import { newId, useStore } from "@/state/trip-store";
@@ -86,7 +86,8 @@ export default function PhotosScreen() {
   const c = usePalette();
   const width = useAppWidth();
   const { savePiece } = useStore();
-  const [shots, setShots] = useState<Shot[]>(() => takeDrafts().flatMap(toShot));
+  const { batch } = useLocalSearchParams<{ batch?: string }>();
+  const [shots, setShots] = useState<Shot[]>(() => handedOver(batch).flatMap(toShot));
   const [asSticker, setAsSticker] = useState(true);
   const [chosen, setChosen] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
