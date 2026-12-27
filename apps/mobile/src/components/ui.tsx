@@ -2,10 +2,11 @@ import { useEffect, type ReactNode } from "react";
 import {
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
   type StyleProp,
+  TextInput,
+  type TextInputProps,
   type TextStyle,
   type ViewStyle,
 } from "react-native";
@@ -17,15 +18,42 @@ import { Fonts, Radius, Space, usePalette } from "@/constants/theme";
 
 type TextProps = { children: ReactNode; style?: StyleProp<TextStyle>; numberOfLines?: number };
 
-/** A screen title: Bodoni italic, large. */
+/** Room above the letters, so the hat on an Î isn't cut off where a name is held to one line. It takes no space. */
+const accents = (size: number) => ({
+  paddingTop: Math.round(size * 0.2),
+  marginTop: -Math.round(size * 0.2),
+});
+
+/** A screen title: Basteleur, large. */
 export function Title({ children, style, numberOfLines }: TextProps) {
   const c = usePalette();
   return (
     <Text
       numberOfLines={numberOfLines}
       accessibilityRole="header"
+      style={[{ fontFamily: Fonts.title, fontSize: 44, lineHeight: 48, color: c.ink }, accents(44), style]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+/** A name: of a place, a day, a piece. Basteleur when it leads, Apfel medium at reading sizes. */
+export function Serif({ children, style, numberOfLines, size = 20 }: TextProps & { size?: number }) {
+  const c = usePalette();
+  const lead = size >= 20;
+  const fontSize = lead ? size : Math.max(15, size - 2);
+  return (
+    <Text
+      numberOfLines={numberOfLines}
       style={[
-        { fontFamily: Fonts.serif, fontSize: 40, lineHeight: 44, letterSpacing: -0.4, color: c.ink },
+        {
+          fontFamily: lead ? Fonts.title : Fonts.medium,
+          fontSize,
+          lineHeight: Math.round(fontSize * (lead ? 1.14 : 1.27)),
+          color: c.ink,
+        },
+        lead && accents(fontSize),
         style,
       ]}
     >
@@ -34,14 +62,14 @@ export function Title({ children, style, numberOfLines }: TextProps) {
   );
 }
 
-/** Bodoni italic at reading sizes: place names, piece names, look names. */
-export function Serif({ children, style, numberOfLines, size = 20 }: TextProps & { size?: number }) {
+/** A short aside, as if written on the page. */
+export function Hand({ children, style, numberOfLines, size = 24 }: TextProps & { size?: number }) {
   const c = usePalette();
   return (
     <Text
       numberOfLines={numberOfLines}
       style={[
-        { fontFamily: Fonts.serif, fontSize: size, lineHeight: Math.round(size * 1.22), color: c.ink },
+        { fontFamily: Fonts.hand, fontSize: size, lineHeight: Math.round(size * 1.18), color: c.ink },
         style,
       ]}
     >
@@ -55,7 +83,7 @@ export function Body({ children, style, numberOfLines }: TextProps) {
   return (
     <Text
       numberOfLines={numberOfLines}
-      style={[{ fontFamily: Fonts.body, fontSize: 15, lineHeight: 22, color: c.ink }, style]}
+      style={[{ fontFamily: Fonts.body, fontSize: 16, lineHeight: 23, color: c.ink }, style]}
     >
       {children}
     </Text>
@@ -67,7 +95,7 @@ export function Strong({ children, style, numberOfLines }: TextProps) {
   return (
     <Text
       numberOfLines={numberOfLines}
-      style={[{ fontFamily: Fonts.medium, fontSize: 15, lineHeight: 20, color: c.ink }, style]}
+      style={[{ fontFamily: Fonts.medium, fontSize: 16, lineHeight: 21, color: c.ink }, style]}
     >
       {children}
     </Text>
@@ -79,7 +107,7 @@ export function Muted({ children, style, numberOfLines }: TextProps) {
   return (
     <Text
       numberOfLines={numberOfLines}
-      style={[{ fontFamily: Fonts.body, fontSize: 13, lineHeight: 18, color: c.muted }, style]}
+      style={[{ fontFamily: Fonts.body, fontSize: 14, lineHeight: 19, color: c.muted }, style]}
     >
       {children}
     </Text>
@@ -91,7 +119,7 @@ export function Mono({ children, style, numberOfLines }: TextProps) {
   return (
     <Text
       numberOfLines={numberOfLines}
-      style={[{ fontFamily: Fonts.mono, fontSize: 12, letterSpacing: 0.4, color: c.muted }, style]}
+      style={[{ fontFamily: Fonts.body, fontSize: 13, fontVariant: ["tabular-nums"], color: c.muted }, style]}
     >
       {children}
     </Text>
@@ -106,9 +134,10 @@ export function Eyebrow({ children, style, numberOfLines }: TextProps) {
       numberOfLines={numberOfLines}
       style={[
         {
-          fontFamily: Fonts.medium,
-          fontSize: 10.5,
-          letterSpacing: 2,
+          fontFamily: Fonts.caps,
+          fontSize: 12,
+          lineHeight: 16,
+          letterSpacing: 2.5,
           textTransform: "uppercase",
           color: c.muted,
         },
@@ -140,7 +169,7 @@ export function SectionHeader({
         style,
       ]}
     >
-      <Eyebrow>{title}</Eyebrow>
+      <Eyebrow style={{ color: c.ink }}>{title}</Eyebrow>
       {action && onAction && (
         <Pressable
           accessibilityRole="button"
@@ -148,7 +177,7 @@ export function SectionHeader({
           hitSlop={12}
           style={{ minHeight: 32, justifyContent: "center" }}
         >
-          <Eyebrow style={{ color: c.ink }}>{action}</Eyebrow>
+          <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: c.ink }}>{action}</Text>
         </Pressable>
       )}
     </View>
@@ -173,7 +202,8 @@ export function Screen({
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.paper }}
-      contentContainerStyle={{ paddingBottom: (tabs ? 100 : 40) + insets.bottom }}
+      contentContainerStyle={{ paddingBottom: (tabs ? 110 : 40) + Math.max(insets.bottom, 20) }}
+      showsVerticalScrollIndicator={false}
     >
       {hero}
       <View
@@ -203,9 +233,7 @@ export function Card({
   const c = usePalette();
   const base = {
     backgroundColor: c.surface,
-    borderColor: c.line,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderRadius: Radius.sm,
+    borderRadius: Radius.md,
     padding: Space.lg,
   };
   if (!onPress) return <View style={[base, style]}>{children}</View>;
@@ -221,17 +249,10 @@ export function Card({
   );
 }
 
-/** A thin line between things. `strong` draws it in ink, to open a section. */
+/** A thin line between things. `strong` draws it a little darker, to open a section. */
 export function Rule({ strong, style }: { strong?: boolean; style?: StyleProp<ViewStyle> }) {
   const c = usePalette();
-  return (
-    <View
-      style={[
-        { height: strong ? 1 : StyleSheet.hairlineWidth * 2, backgroundColor: strong ? c.ink : c.line },
-        style,
-      ]}
-    />
-  );
+  return <View style={[{ height: 1, backgroundColor: strong ? c.drawn : c.line }, style]} />;
 }
 
 /** A row in a list: content with a hairline under it, tappable when it goes somewhere. */
@@ -255,7 +276,7 @@ export function Row({
     gap: Space.md,
     paddingVertical: 14,
     minHeight: 52,
-    borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth * 2,
+    borderBottomWidth: last ? 0 : 1,
     borderBottomColor: c.line,
   };
   if (!onPress) return <View style={[base, style]}>{children}</View>;
@@ -273,28 +294,74 @@ export function Row({
 
 export type Tone = "ok" | "todo" | "check" | "soon" | "accent";
 
-/** A status in small capitals. Burgundy when it needs you. */
+/** A status in small capitals. On pink when it needs you. */
 export function Tag({ children, tone }: { children: ReactNode; tone: Tone }) {
   const c = usePalette();
-  const color: Record<Tone, string> = {
-    ok: c.ink,
-    todo: c.accent,
-    check: c.muted,
-    soon: c.accent,
-    accent: c.accent,
-  };
+  const needs = tone === "todo" || tone === "soon" || tone === "accent";
   return (
-    <Text
+    <View
       style={{
-        fontFamily: Fonts.medium,
-        fontSize: 9.5,
-        letterSpacing: 1.6,
-        textTransform: "uppercase",
-        color: color[tone],
+        alignSelf: "flex-start",
+        borderRadius: Radius.pill,
+        paddingHorizontal: needs ? 10 : 0,
+        paddingVertical: needs ? 4 : 0,
+        backgroundColor: needs ? c.alert : "transparent",
       }}
     >
-      {children}
-    </Text>
+      <Text
+        style={{
+          fontFamily: Fonts.caps,
+          fontSize: 11,
+          lineHeight: 14,
+          letterSpacing: 1.6,
+          textTransform: "uppercase",
+          color: needs ? c.onAlert : tone === "ok" ? c.ink : c.muted,
+        }}
+      >
+        {children}
+      </Text>
+    </View>
+  );
+}
+
+/** Something that went wrong or needs a look, on pink. */
+export function Notice({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const c = usePalette();
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={[
+        { backgroundColor: c.alert, borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 10 },
+        style,
+      ]}
+    >
+      <Text style={{ fontFamily: Fonts.body, fontSize: 14, lineHeight: 19, color: c.onAlert }}>
+        {children}
+      </Text>
+    </View>
+  );
+}
+
+/** A box you type in. */
+export function Field({ style, ...props }: TextInputProps) {
+  const c = usePalette();
+  return (
+    <TextInput
+      placeholderTextColor={c.faint}
+      {...props}
+      style={[
+        {
+          fontFamily: Fonts.body,
+          fontSize: 16,
+          color: c.ink,
+          backgroundColor: c.surface,
+          borderRadius: Radius.md,
+          paddingHorizontal: 14,
+          minHeight: 48,
+        },
+        style,
+      ]}
+    />
   );
 }
 
@@ -323,7 +390,7 @@ export function Button({
       to={0.97}
       style={[
         {
-          minHeight: 50,
+          minHeight: 54,
           borderRadius: Radius.pill,
           alignItems: "center",
           justifyContent: "center",
@@ -339,9 +406,7 @@ export function Button({
       <Text
         style={{
           fontFamily: Fonts.medium,
-          fontSize: 12,
-          letterSpacing: 2,
-          textTransform: "uppercase",
+          fontSize: 16,
           color: fg,
         }}
       >
@@ -351,26 +416,39 @@ export function Button({
   );
 }
 
-/** Options in a row, the selected one underlined in burgundy. */
+/** Two or three options in one pill, the chosen one filled. */
 export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  ink,
+  ground,
+  style,
 }: {
   options: { value: T; label: string }[];
   value: T;
   onChange: (v: T) => void;
+  /** Colours to use on a coloured card; olive on paper otherwise. */
+  ink?: string;
+  ground?: string;
+  style?: StyleProp<ViewStyle>;
 }) {
   const c = usePalette();
+  const fg = ink ?? c.muted;
   return (
     <View
       accessibilityRole="tablist"
-      style={{
-        flexDirection: "row",
-        gap: Space.xl,
-        borderBottomWidth: StyleSheet.hairlineWidth * 2,
-        borderBottomColor: c.line,
-      }}
+      style={[
+        {
+          flexDirection: "row",
+          alignSelf: "flex-start",
+          padding: 3,
+          borderWidth: 1,
+          borderColor: fg,
+          borderRadius: 22,
+        },
+        style,
+      ]}
     >
       {options.map((o) => {
         const on = o.value === value;
@@ -380,23 +458,16 @@ export function Segmented<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.value)}
+            hitSlop={{ top: 4, bottom: 4 }}
             style={{
-              minHeight: 44,
+              height: 36,
               justifyContent: "center",
-              borderBottomWidth: 1.5,
-              borderBottomColor: on ? c.accent : "transparent",
-              marginBottom: -1,
+              paddingHorizontal: 15,
+              borderRadius: 18,
+              backgroundColor: on ? fg : "transparent",
             }}
           >
-            <Text
-              style={{
-                fontFamily: Fonts.medium,
-                fontSize: 11,
-                letterSpacing: 1.8,
-                textTransform: "uppercase",
-                color: on ? c.ink : c.faint,
-              }}
-            >
+            <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: on ? (ground ?? c.paper) : fg }}>
               {o.label}
             </Text>
           </Pressable>
@@ -406,29 +477,46 @@ export function Segmented<T extends string>({
   );
 }
 
-/** A small rounded choice, filled when selected. */
+/** A small rounded choice, filled when selected. `mark` sits before the words, like a stop's colours. */
 export function Chip({
   label,
   on,
+  mark,
   onPress,
   accessibilityLabel,
 }: {
   label: string;
   on?: boolean;
+  mark?: ReactNode;
   onPress?: () => void;
   accessibilityLabel?: string;
 }) {
   const c = usePalette();
   const content = (
-    <Text style={{ fontFamily: Fonts.medium, fontSize: 12, color: on ? c.onButton : c.ink }}>{label}</Text>
+    <>
+      {mark}
+      <Text
+        style={{
+          fontFamily: Fonts.caps,
+          fontSize: 12,
+          letterSpacing: 1.6,
+          textTransform: "uppercase",
+          color: on ? c.paper : c.muted,
+        }}
+      >
+        {label}
+      </Text>
+    </>
   );
   const style: ViewStyle = {
-    minHeight: 32,
-    paddingHorizontal: 12,
+    minHeight: 34,
+    paddingHorizontal: 13,
+    flexDirection: "row",
+    gap: 7,
     borderRadius: Radius.pill,
     borderWidth: 1,
-    borderColor: on ? c.button : c.line,
-    backgroundColor: on ? c.button : "transparent",
+    borderColor: c.muted,
+    backgroundColor: on ? c.muted : "transparent",
     alignItems: "center",
     justifyContent: "center",
   };
@@ -460,11 +548,11 @@ export function ProgressLine({ value }: { value: number }) {
   const fill = useAnimatedStyle(() => ({ width: `${share.get() * 100}%` }));
   return (
     <View
-      style={{ height: 2, backgroundColor: c.line }}
+      style={{ height: 4, borderRadius: 2, backgroundColor: c.line }}
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
     >
-      <Animated.View style={[{ height: 2, backgroundColor: c.accent }, fill]} />
+      <Animated.View style={[{ height: 4, borderRadius: 2, backgroundColor: c.accent }, fill]} />
     </View>
   );
 }

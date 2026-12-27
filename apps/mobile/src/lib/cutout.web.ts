@@ -1,7 +1,7 @@
 import type * as Vision from "@mediapipe/tasks-vision";
-import { dropSpecks, pieceMask, SEED_POINTS } from "@trip/core";
+import { colorOfPixels, countPieces, dropSpecks, pieceMask, SEED_POINTS } from "@trip/core";
 
-import type { Point } from "./cutout";
+import type { Cut, CutFrom, Point } from "./cutout";
 
 /*
  * Sticker cut-outs in the browser, on the device: MediaPipe's interactive segmenter (Magic Touch, Apache-2.0) lifts
@@ -10,7 +10,7 @@ import type { Point } from "./cutout";
  * cropped to its outline, and a white border is drawn around it like a die-cut sticker. Nothing leaves the device.
  */
 
-export type { Point };
+export type { Cut, CutFrom, Point };
 
 export const canCutOut = typeof document !== "undefined" && typeof WebAssembly !== "undefined";
 
@@ -118,8 +118,12 @@ function maskAt(seg: Segmenter, photo: HTMLCanvasElement, at: Point): Mask | nul
   return out;
 }
 
-/** The piece in the photo: from the tapped point, or from several points that vote. */
-async function findPiece(seg: Segmenter, photo: HTMLCanvasElement, at?: Point): Promise<Mask | null> {
+/** The piece in the photo: from the tapped point, or from several points that vote. Extra points add to it. */
+async function findPiece(
+  seg: Segmenter,
+  photo: HTMLCanvasElement,
+  { at, plus = [] }: CutFrom,
+): Promise<Mask | null> {
   let found: Mask | null = null;
   if (!at) {
     const masks: Mask[] = [];
@@ -140,18 +144,33 @@ async function findPiece(seg: Segmenter, photo: HTMLCanvasElement, at?: Point): 
     if (first && conf) found = { ...first, conf };
   }
   found ??= maskAt(seg, photo, at ?? { x: 0.5, y: 0.5 });
+  for (const point of plus) {
+    const more = maskAt(seg, photo, point);
+    if (!found || !more) continue;
+    for (let i = 0; i < found.conf.length; i++)
+      found.conf[i] = Math.max(found.conf[i] ?? 0, more.conf[i] ?? 0);
+  }
   return found && { ...found, conf: dropSpecks(found.conf, found.w, found.h) };
 }
 
-/** A transparent PNG of the piece as a sticker. Without a point, it finds the piece by itself. */
-export async function cutOut(src: string, at?: Point): Promise<string | null> {
+// One photo at a time: two cut-outs at once would only take turns on the same thread, and both feel stuck.
+let line: Promise<unknown> = Promise.resolve();
+
+/** The piece as a sticker, or null when nothing could be lifted out. */
+export function cutOut(src: string, from: CutFrom = {}): Promise<Cut | null> {
+  const mine = line.then(() => cut(src, from));
+  line = mine.catch(() => {});
+  return mine;
+}
+
+async function cut(src: string, from: CutFrom): Promise<Cut | null> {
   if (!canCutOut) return null;
   const [seg, img] = await Promise.all([load(), loadImage(src)]);
   const scale = Math.min(1, WORK / Math.max(img.naturalWidth, img.naturalHeight));
   const [work, wctx] = canvas(img.naturalWidth * scale, img.naturalHeight * scale);
   wctx.drawImage(img, 0, 0, work.width, work.height);
 
-  const mask = await findPiece(seg, work, at);
+  const mask = await findPiece(seg, work, from);
   if (!mask) return null;
   const { conf, w: mw, h: mh } = mask;
 
@@ -181,6 +200,7 @@ export async function cutOut(src: string, at?: Point): Promise<string | null> {
   // Nothing found, or the whole photo: not a piece to lift out.
   if (x1 < 0 || kept < area * 0.01 || kept > area * 0.97) return null;
   wctx.putImageData(pixels, 0, 0);
+  const color = colorOfPixels(pixels.data);
 
   const cw = x1 - x0 + 1;
   const ch = y1 - y0 + 1;
@@ -210,5 +230,5 @@ export async function cutOut(src: string, at?: Point): Promise<string | null> {
   const [final, fctx] = canvas(sticker.width * outScale, sticker.height * outScale);
   fctx.imageSmoothingQuality = "high";
   fctx.drawImage(sticker, 0, 0, final.width, final.height);
-  return final.toDataURL("image/png");
+  return { uri: final.toDataURL("image/png"), count: countPieces(conf, mw, mh), color };
 }

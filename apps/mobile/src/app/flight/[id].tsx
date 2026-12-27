@@ -56,7 +56,7 @@ export default function FlightScreen() {
       >
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <BackHeader label="Back" color={fg} />
-          <Text style={{ fontFamily: Fonts.mono, fontSize: 12, letterSpacing: 1, color: fg }}>
+          <Text style={{ fontFamily: Fonts.body, fontSize: 12, letterSpacing: 1, color: fg }}>
             {flight.flightNumber ?? ""}
           </Text>
         </View>
@@ -65,10 +65,10 @@ export default function FlightScreen() {
           {dayLabel(flight.departs.slice(0, 10))}
           {flight.airline ? ` · ${flight.airline}` : ""}
         </Text>
-        <Text style={{ fontFamily: Fonts.serif, fontSize: 44, lineHeight: 46, color: fg }}>
+        <Text style={{ fontFamily: Fonts.title, fontSize: 44, lineHeight: 48, color: fg }}>
           {flight.from.city ?? flight.from.code}
           {"\n"}
-          <Text style={{ color: "#6e6e6e" }}>to </Text>
+          <Text style={{ color: c.passMuted }}>to </Text>
           {flight.to.city ?? flight.to.code}
         </Text>
 
@@ -140,7 +140,7 @@ export default function FlightScreen() {
           <Cell label="Seats" value="—" />
           <Cell label="Time change" value={shift} />
         </View>
-        <Text style={{ fontFamily: Fonts.body, fontSize: 11.5, color: "#6e6e6e" }}>
+        <Text style={{ fontFamily: Fonts.body, fontSize: 14, lineHeight: 19, color: c.passMuted }}>
           Gate and seats fill in once live flight status is connected.
         </Text>
 
@@ -156,7 +156,7 @@ export default function FlightScreen() {
               gap: Space.md,
               padding: Space.lg,
               borderRadius: 14,
-              backgroundColor: "#171717",
+              backgroundColor: c.passCard,
             }}
           >
             <Icon name="file" color={fg} size={18} strokeWidth={1.4} />
@@ -193,11 +193,11 @@ function End({ code, time, note, right }: { code: string; time: string; note: st
   const c = usePalette();
   return (
     <View style={{ alignItems: right ? "flex-end" : "flex-start" }}>
-      <Text style={{ fontFamily: Fonts.mono, fontSize: 12, letterSpacing: 1.2, color: c.passMuted }}>
+      <Text style={{ fontFamily: Fonts.body, fontSize: 12, letterSpacing: 1.2, color: c.passMuted }}>
         {code}
       </Text>
       <Text
-        style={{ fontFamily: Fonts.light, fontSize: 52, letterSpacing: -2, lineHeight: 58, color: c.onPass }}
+        style={{ fontFamily: Fonts.title, fontSize: 52, letterSpacing: -2, lineHeight: 58, color: c.onPass }}
       >
         {time}
       </Text>
@@ -229,7 +229,7 @@ function Cell({ label, value }: { label: string; value: string }) {
         {label}
       </Text>
       <Text
-        style={{ fontFamily: Fonts.light, fontSize: 22, letterSpacing: -0.4, color: c.onPass, marginTop: 6 }}
+        style={{ fontFamily: Fonts.title, fontSize: 22, letterSpacing: -0.4, color: c.onPass, marginTop: 6 }}
       >
         {value}
       </Text>

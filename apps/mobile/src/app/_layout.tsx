@@ -1,21 +1,13 @@
-import { BodoniModa_400Regular, BodoniModa_400Regular_Italic } from "@expo-google-fonts/bodoni-moda";
-import {
-  Geist_300Light,
-  Geist_400Regular,
-  Geist_500Medium,
-  Geist_600SemiBold,
-} from "@expo-google-fonts/geist";
-import { GeistMono_400Regular, GeistMono_500Medium } from "@expo-google-fonts/geist-mono";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { useColorScheme } from "react-native";
+import { View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { DragProvider } from "@/components/drag";
-import { usePalette } from "@/constants/theme";
+import { MAX_WIDTH, usePalette } from "@/constants/theme";
 import { useWeatherSync } from "@/lib/weather";
 import { TripProvider, useStore } from "@/state/trip-store";
 
@@ -24,15 +16,15 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 function Navigator() {
   const c = usePalette();
   const { ready } = useStore();
+  // Independent open-licensed faces, shipped with the app; their licences are in assets/fonts.
   const [fontsLoaded, fontError] = useFonts({
-    BodoniModa_400Regular,
-    BodoniModa_400Regular_Italic,
-    Geist_300Light,
-    Geist_400Regular,
-    Geist_500Medium,
-    Geist_600SemiBold,
-    GeistMono_400Regular,
-    GeistMono_500Medium,
+    Basteleur: require("../../assets/fonts/Basteleur-Moonlight.otf"),
+    Interlope: require("../../assets/fonts/Interlope-Regular.otf"),
+    LinealLight: require("../../assets/fonts/Lineal-Light.otf"),
+    Lineal: require("../../assets/fonts/Lineal-Regular.otf"),
+    ApfelGrotezk: require("../../assets/fonts/ApfelGrotezk-Regular.otf"),
+    ApfelGrotezkMedium: require("../../assets/fonts/ApfelGrotezk-Medium.otf"),
+    LeMurmure: require("../../assets/fonts/LeMurmure-Regular.otf"),
   });
   const loaded = ready && (fontsLoaded || fontError !== null);
   useWeatherSync();
@@ -43,25 +35,30 @@ function Navigator() {
 
   if (!loaded) return null;
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.paper } }}>
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="add" options={{ presentation: "modal" }} />
-      <Stack.Screen name="trip-settings" options={{ presentation: "modal" }} />
-      <Stack.Screen name="piece/[id]" options={{ presentation: "modal" }} />
-      <Stack.Screen name="day/[date]" />
-      <Stack.Screen name="flight/[id]" />
-      <Stack.Screen name="stay/[id]" />
-    </Stack>
+    <View style={{ flex: 1, width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center" }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.paper } }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="add" options={{ presentation: "modal" }} />
+        <Stack.Screen name="photos" options={{ presentation: "modal" }} />
+        <Stack.Screen name="new-trip" options={{ presentation: "modal" }} />
+        <Stack.Screen name="trip-settings" options={{ presentation: "modal" }} />
+        <Stack.Screen name="piece/[id]" options={{ presentation: "modal" }} />
+        <Stack.Screen name="suitcase" />
+        <Stack.Screen name="day/[date]" />
+        <Stack.Screen name="flight/[id]" />
+        <Stack.Screen name="stay/[id]" />
+      </Stack>
+    </View>
   );
 }
 
 export default function RootLayout() {
-  const scheme = useColorScheme();
+  const c = usePalette();
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.paper }}>
       <TripProvider>
         <DragProvider>
-          <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+          <StatusBar style="dark" />
           <Navigator />
         </DragProvider>
       </TripProvider>

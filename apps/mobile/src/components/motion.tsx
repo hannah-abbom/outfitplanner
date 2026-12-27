@@ -1,8 +1,10 @@
+import { useEffect, type ReactNode } from "react";
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
   withSpring,
 } from "react-native-reanimated";
 
@@ -36,4 +38,32 @@ export function PressScale({ to = 0.95, style, onPressIn, onPressOut, ...props }
       style={[style, anim]}
     />
   );
+}
+
+/**
+ * Something that has just arrived: it pops up to size, or rises into place. The piece is there from the first frame
+ * and only its size or place moves, so it's never left invisible if the motion is cut short.
+ */
+export function Arrive({
+  by = "pop",
+  delay = 0,
+  style,
+  children,
+}: {
+  by?: "pop" | "rise";
+  delay?: number;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const reduce = useReducedMotion();
+  const t = useSharedValue(reduce ? 1 : 0);
+  useEffect(() => {
+    if (!reduce) t.set(withDelay(delay, withSpring(1, { damping: 12, stiffness: 210, mass: 0.7 })));
+  }, [delay, reduce, t]);
+  const anim = useAnimatedStyle(() =>
+    by === "pop"
+      ? { transform: [{ scale: 0.6 + 0.4 * t.get() }] }
+      : { transform: [{ translateY: 18 * (1 - t.get()) }] },
+  );
+  return <Animated.View style={[style, anim]}>{children}</Animated.View>;
 }

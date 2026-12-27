@@ -7,14 +7,15 @@ function asUtc(date: IsoDate): Date {
 
 const opts = (o: Intl.DateTimeFormatOptions): Intl.DateTimeFormatOptions => ({ ...o, timeZone: "UTC" });
 
-/** "Wed, Nov 18" */
+/** "Wed 18 Nov" */
 export function dayLabel(date: IsoDate): string {
-  return asUtc(date).toLocaleDateString("en-US", opts({ weekday: "short", month: "short", day: "numeric" }));
+  return `${asUtc(date).toLocaleDateString("en-US", opts({ weekday: "short" }))} ${shortDate(date)}`;
 }
 
-/** "Wednesday, November 18" */
+/** "Wednesday 18 November" */
 export function longDay(date: IsoDate): string {
-  return asUtc(date).toLocaleDateString("en-US", opts({ weekday: "long", month: "long", day: "numeric" }));
+  const d = asUtc(date);
+  return `${weekdayOf(date)} ${d.getUTCDate()} ${d.toLocaleDateString("en-US", opts({ month: "long" }))}`;
 }
 
 /** { weekday: "WED", day: "18" } */
@@ -26,10 +27,20 @@ export function dateBlock(date: IsoDate): { weekday: string; day: string } {
   };
 }
 
-/** "Nov 16 – Dec 2" */
+/** "21 Nov" */
+export function shortDate(date: IsoDate): string {
+  const d = asUtc(date);
+  return `${d.getUTCDate()} ${d.toLocaleDateString("en-US", opts({ month: "short" }))}`;
+}
+
+/** "Saturday" */
+export function weekdayOf(date: IsoDate): string {
+  return asUtc(date).toLocaleDateString("en-US", opts({ weekday: "long" }));
+}
+
+/** "16 Nov – 2 Dec" */
 export function rangeLabel(start: IsoDate, end: IsoDate): string {
-  const f = (d: IsoDate) => asUtc(d).toLocaleDateString("en-US", opts({ month: "short", day: "numeric" }));
-  return `${f(start)} – ${f(end)}`;
+  return `${shortDate(start)} – ${shortDate(end)}`;
 }
 
 export function nights(n: number): string {
@@ -62,7 +73,8 @@ export function roman(n: number): string {
   return out;
 }
 
-/** "Sunday, 8 November" */
-export function todayLong(): string {
-  return new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+/** 331 → "05:31" */
+export function clock(minutes: number): string {
+  const m = ((Math.round(minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }

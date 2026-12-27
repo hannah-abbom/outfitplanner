@@ -17,7 +17,7 @@ export function Close() {
         height: 44,
         borderRadius: 22,
         borderWidth: 1,
-        borderColor: c.line,
+        borderColor: c.ink,
         alignItems: "center",
         justifyContent: "center",
       }}

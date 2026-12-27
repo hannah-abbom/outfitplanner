@@ -4,7 +4,7 @@ import { Linking, View } from "react-native";
 
 import { BackHeader } from "@/components/back-header";
 import { Icon } from "@/components/icons";
-import { Body, Card, Eyebrow, Muted, Screen, Strong, Title } from "@/components/ui";
+import { Body, Card, Eyebrow, Muted, Notice, Screen, Strong, Title } from "@/components/ui";
 import { Space, usePalette } from "@/constants/theme";
 import { dayLabel, nights } from "@/lib/format";
 import { useTrip } from "@/state/trip-store";
@@ -60,12 +60,10 @@ export default function StayScreen() {
         </Card>
       )}
       {gap && (
-        <Card style={{ borderLeftWidth: 2, borderLeftColor: c.accent }}>
-          <Strong style={{ color: c.accent }}>No transfer booked</Strong>
-          <Body style={{ color: c.muted, fontSize: 13 }}>
-            Nothing gets you from {gap.airport} airport to here yet. Ask the hotel or your agent.
-          </Body>
-        </Card>
+        <Notice>
+          No transfer booked. Nothing gets you from {gap.airport} airport to here yet: ask the hotel or your
+          agent.
+        </Notice>
       )}
       {vouchers.length > 0 && (
         <View style={{ gap: Space.sm }}>

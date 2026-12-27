@@ -9,6 +9,7 @@ import {
   type IsoDate,
   type Looks,
   type LookSlot,
+  type Spot,
   type Traveler,
 } from "@trip/core";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -39,6 +40,18 @@ export interface TripState {
   looks: Looks;
   /** What's planned each day, like "Game drive" or "Dinner out". */
   plans: Record<IsoDate, string[]>;
+  /** Names the person gave to stops, by stop id. */
+  titles: Record<string, string>;
+  /** Where they put pieces in a look by hand, by `lookKey` and then by piece. The rest arrange themselves. */
+  spots: Record<string, Record<string, Spot>>;
+}
+
+export const lookKey = (date: IsoDate, slot: LookSlot) => `${date}:${slot}`;
+
+function withoutSpot(spots: TripState["spots"], key: string, itemId: string): TripState["spots"] {
+  if (!spots[key]?.[itemId]) return spots;
+  const { [itemId]: _gone, ...rest } = spots[key];
+  return { ...spots, [key]: rest };
 }
 
 interface Saved {
@@ -72,7 +85,17 @@ export const newId = (prefix: string) =>
   `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 function freshTrip(trip: Trip): TripState {
-  return { id: newId("t"), trip, done: {}, packed: {}, weather: null, looks: {}, plans: {} };
+  return {
+    id: newId("t"),
+    trip,
+    done: {},
+    packed: {},
+    weather: null,
+    looks: {},
+    plans: {},
+    titles: {},
+    spots: {},
+  };
 }
 
 const obj = <T,>(v: unknown, fallback: T): T => (v && typeof v === "object" ? (v as T) : fallback);
@@ -90,6 +113,8 @@ function readTrip(raw: unknown): TripState | null {
     weather: weather && "byDate" in weather ? weather : null,
     looks: obj(r.looks, {}),
     plans: obj(r.plans, {}),
+    titles: obj(r.titles, {}),
+    spots: obj(r.spots, {}),
   };
 }
 
@@ -155,7 +180,12 @@ export function TripProvider({ children }: { children: ReactNode }) {
             ? s.trips.find((t) => t.trip.source.url === trip.source.url)
             : undefined;
           if (same) {
-            const replaced = { ...same, trip: { ...trip, travelers: same.trip.travelers }, weather: null };
+            // Their name for it and who's traveling are theirs; everything else comes from the agent again.
+            const replaced = {
+              ...same,
+              trip: { ...trip, name: same.trip.name, travelers: same.trip.travelers },
+              weather: null,
+            };
             return { ...s, trips: s.trips.map((t) => (t.id === same.id ? replaced : t)), activeId: same.id };
           }
           const t = freshTrip(trip);
@@ -179,7 +209,11 @@ export function TripProvider({ children }: { children: ReactNode }) {
         update((s) => ({
           ...s,
           closet: s.closet.filter((i) => i.id !== id),
-          trips: s.trips.map((t) => ({ ...t, looks: forgetPiece(t.looks, id) })),
+          trips: s.trips.map((t) => ({
+            ...t,
+            looks: forgetPiece(t.looks, id),
+            spots: Object.keys(t.spots).reduce((all, key) => withoutSpot(all, key, id), t.spots),
+          })),
         })),
       setUnit: (unit) => update((s) => ({ ...s, unit })),
     }),
@@ -211,6 +245,8 @@ export function useTrip() {
     weather: a?.weather ?? null,
     looks: a?.looks ?? {},
     plans: a?.plans ?? {},
+    titles: a?.titles ?? {},
+    spots: a?.spots ?? {},
     closet: s.closet,
     unit: s.unit,
     setUnit: s.setUnit,
@@ -221,11 +257,36 @@ export function useTrip() {
     setWeather: (weather: SavedWeather) => up((t) => ({ ...t, weather })),
     addToLook: (date: IsoDate, slot: LookSlot, itemId: string) =>
       up((t) => ({ ...t, looks: addToLook(t.looks, date, slot, itemId) })),
-    /** Replaces a whole look, as when keeping a stylist suggestion for the whole trip. */
+    /** Puts a piece in a look at a spot of the person's choosing, or moves it there. */
+    /** Puts a piece exactly there. `rest` is where the other pieces were showing, which is where they stay. */
+    placeInLook: (
+      date: IsoDate,
+      slot: LookSlot,
+      itemId: string,
+      spot: Spot,
+      rest: Record<string, Spot> = {},
+    ) =>
+      up((t) => {
+        const looks = addToLook(t.looks, date, slot, itemId);
+        if (!looks[date]?.[slot]?.includes(itemId)) return t; // the look is full
+        const key = lookKey(date, slot);
+        return { ...t, looks, spots: { ...t.spots, [key]: { ...rest, ...t.spots[key], [itemId]: spot } } };
+      }),
+    /** Replaces a whole look, as when keeping a suggestion. The pieces arrange themselves. */
     setLook: (date: IsoDate, slot: LookSlot, itemIds: string[]) =>
-      up((t) => ({ ...t, looks: { ...t.looks, [date]: { ...t.looks[date], [slot]: itemIds } } })),
+      up((t) => ({
+        ...t,
+        looks: { ...t.looks, [date]: { ...t.looks[date], [slot]: itemIds } },
+        spots: { ...t.spots, [lookKey(date, slot)]: {} },
+      })),
     removeFromLook: (date: IsoDate, slot: LookSlot, itemId: string) =>
-      up((t) => ({ ...t, looks: removeFromLook(t.looks, date, slot, itemId) })),
+      up((t) => ({
+        ...t,
+        looks: removeFromLook(t.looks, date, slot, itemId),
+        spots: withoutSpot(t.spots, lookKey(date, slot), itemId),
+      })),
+    setTitle: (stopId: string, title: string) =>
+      up((t) => ({ ...t, titles: { ...t.titles, [stopId]: title } })),
     togglePlan: (date: IsoDate, plan: string) =>
       up((t) => {
         const current = t.plans[date] ?? [];

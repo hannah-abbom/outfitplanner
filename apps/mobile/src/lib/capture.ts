@@ -3,6 +3,8 @@ import { Directory, File, Paths } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { Platform } from "react-native";
 
+import { shrink } from "@/lib/images";
+
 /*
  * Getting clothes in (WRD-01 to WRD-03): a photo of the piece, a screenshot of an order or a product page, or a link
  * to the product. Photos are copied into the app's own folder so they stay when the camera roll changes.
@@ -23,39 +25,67 @@ export const takeDraft = (): Draft | null => {
   return d;
 };
 
-async function keep(a: ImagePicker.ImagePickerAsset): Promise<string> {
+/** Several photos picked at once, on their way to the photos screen. */
+let batch: Draft[] = [];
+export const setDrafts = (d: Draft[]) => {
+  batch = d;
+};
+export const takeDrafts = (): Draft[] => {
+  const d = batch;
+  batch = [];
+  return d;
+};
+
+async function keep(a: ImagePicker.ImagePickerAsset, i: number): Promise<string> {
   if (Platform.OS === "web")
-    return a.base64 ? `data:${a.mimeType ?? "image/jpeg"};base64,${a.base64}` : a.uri;
+    return shrink(a.base64 ? `data:${a.mimeType ?? "image/jpeg"};base64,${a.base64}` : a.uri);
   const dir = new Directory(Paths.document, "closet");
   if (!dir.exists) dir.create({ intermediates: true });
   const ext = (a.fileName?.split(".").pop() ?? "jpg").toLowerCase();
-  const dest = new File(dir, `${Date.now().toString(36)}.${ext}`);
+  const dest = new File(dir, `${Date.now().toString(36)}-${i}.${ext}`);
   await new File(a.uri).copy(dest);
   return dest.uri;
 }
 
-/** A photo from the camera, or a photo or screenshot from the library. Null when cancelled. */
-export async function pickImage(from: "library" | "camera"): Promise<Draft | null> {
-  if (from === "camera" && Platform.OS !== "web") {
+/** More than this at once and the sorting that follows stops being quick. */
+export const MOST_PHOTOS = 20;
+
+async function drafts(res: ImagePicker.ImagePickerResult, from: "library" | "camera"): Promise<Draft[]> {
+  const out: Draft[] = [];
+  // One after another: a phone browser can run out of memory opening twenty photos together.
+  for (const [i, a] of (res.assets ?? []).slice(0, MOST_PHOTOS).entries()) {
+    const screenshot =
+      from === "library" && (/screenshot/i.test(a.fileName ?? "") || a.mimeType === "image/png");
+    out.push({ image: await keep(a, i), source: screenshot ? "screenshot" : "photo" });
+  }
+  return out;
+}
+
+/** A photo from the camera. Null when cancelled. */
+export async function takePhoto(): Promise<Draft | null> {
+  if (Platform.OS !== "web") {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) throw new CaptureError("Allow camera access in Settings to photograph your clothes.");
   }
-  const options: ImagePicker.ImagePickerOptions = {
+  const res = await ImagePicker.launchCameraAsync({
     mediaTypes: ["images"],
     quality: 0.7,
-    allowsEditing: true,
-    aspect: [4, 5],
     base64: Platform.OS === "web",
-  };
-  const res =
-    from === "camera"
-      ? await ImagePicker.launchCameraAsync(options)
-      : await ImagePicker.launchImageLibraryAsync(options);
-  const asset = res.canceled ? undefined : res.assets[0];
-  if (!asset) return null;
-  const screenshot =
-    from === "library" && (/screenshot/i.test(asset.fileName ?? "") || asset.mimeType === "image/png");
-  return { image: await keep(asset), source: screenshot ? "screenshot" : "photo" };
+  });
+  return (await drafts(res, "camera"))[0] ?? null;
+}
+
+/** Photos or screenshots from the library, as many as they like. Empty when cancelled. */
+export async function pickPhotos(): Promise<Draft[]> {
+  const res = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ["images"],
+    quality: 0.7,
+    allowsMultipleSelection: true,
+    selectionLimit: MOST_PHOTOS,
+    orderedSelection: true,
+    base64: Platform.OS === "web",
+  });
+  return drafts(res, "library");
 }
 
 /**

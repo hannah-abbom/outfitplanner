@@ -1,83 +1,72 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ActivityIndicator, View } from "react-native";
 
-import { Close } from "@/components/close";
 import { Icon, type IconName } from "@/components/icons";
-import { Button, Eyebrow, Muted, Row, Rule, Serif, Title } from "@/components/ui";
-import { Fonts, Radius, Space, usePalette } from "@/constants/theme";
-import { CaptureError, pickImage, readLink, setDraft, type Draft } from "@/lib/capture";
+import { Page } from "@/components/page";
+import { Button, Eyebrow, Field, Muted, Notice, Row, Strong } from "@/components/ui";
+import { Space, usePalette } from "@/constants/theme";
+import {
+  CaptureError,
+  pickPhotos,
+  readLink,
+  setDraft,
+  setDrafts,
+  takePhoto,
+  type Draft,
+} from "@/lib/capture";
 import { warmUpCutOut } from "@/lib/cutout";
 import { useTrip } from "@/state/trip-store";
 
 /** The plus button: clothes first, because the closet is what the planner is built from; then trips. */
 export default function AddScreen() {
   const c = usePalette();
-  const insets = useSafeAreaInsets();
   const { trip } = useTrip();
   const [link, setLink] = useState("");
   const [showLink, setShowLink] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Load the sticker cutter while they choose a photo, so the sticker is ready when the piece opens.
+  // Load the sticker cutter while they choose photos, so the first sticker is quick.
   useEffect(() => warmUpCutOut(), []);
 
-  async function go(get: () => Promise<Draft | null>) {
+  /** One piece opens in the editor; several go to the screen that sorts them together. */
+  async function go(get: () => Promise<Draft[]>) {
     setError(null);
     setBusy(true);
     try {
-      const draft = await get();
-      if (!draft) return;
-      setDraft(draft);
-      router.replace({ pathname: "/piece/[id]", params: { id: "new" } });
+      const got = await get();
+      const [first] = got;
+      if (!first) return;
+      if (got.length > 1) {
+        setDrafts(got);
+        router.replace("/photos");
+      } else {
+        setDraft(first);
+        router.replace({ pathname: "/piece/[id]", params: { id: "new" } });
+      }
     } catch (e) {
       setError(e instanceof CaptureError ? e.message : "Something went wrong. Try again.");
     } finally {
       setBusy(false);
     }
   }
+  const one = (d: Draft | null): Draft[] => (d ? [d] : []);
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={{ flex: 1, backgroundColor: c.paper }}
-    >
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          padding: Space.xl,
-          paddingTop: Space.xl + (Platform.OS === "android" ? insets.top : 0),
-          paddingBottom: insets.bottom + 40,
-          gap: Space.md,
-        }}
-      >
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Title>Add</Title>
-          <Close />
-        </View>
-
-        <Eyebrow style={{ marginTop: Space.md }}>To your closet</Eyebrow>
-        <Rule strong />
+    <Page title="Add" aside="photos in, stickers out">
+      <Eyebrow style={{ marginTop: Space.md, color: c.ink }}>To your closet</Eyebrow>
+      <View>
         <Option
           icon="image"
-          title="Photos & screenshots"
-          detail="Your clothes, or screenshots of things you bought"
-          onPress={() => go(() => pickImage("library"))}
+          title="Photos and screenshots"
+          detail="Pick as many as you like"
+          onPress={() => void go(pickPhotos)}
         />
         <Option
           icon="camera"
           title="Take a photo"
           detail="Lay the piece flat in good light"
-          onPress={() => go(() => pickImage("camera"))}
+          onPress={() => void go(async () => one(await takePhoto()))}
         />
         <Option
           icon="link"
@@ -86,48 +75,48 @@ export default function AddScreen() {
           onPress={() => setShowLink(!showLink)}
         />
         {showLink && (
-          <View style={{ gap: Space.sm, paddingVertical: Space.sm }}>
-            <TextInput
+          <View style={{ gap: Space.sm, paddingVertical: Space.md }}>
+            <Field
               value={link}
               onChangeText={setLink}
               placeholder="https://"
-              placeholderTextColor={c.faint}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="url"
               accessibilityLabel="Product link"
-              style={{
-                fontFamily: Fonts.body,
-                fontSize: 16,
-                color: c.ink,
-                borderWidth: 1,
-                borderColor: c.line,
-                borderRadius: Radius.sm,
-                paddingHorizontal: 12,
-                minHeight: 46,
-              }}
             />
-            <Button label="Add from link" onPress={() => go(() => readLink(link))} disabled={!link.trim()} />
+            <Button
+              label="Add from link"
+              onPress={() => void go(async () => one(await readLink(link)))}
+              disabled={!link.trim()}
+            />
           </View>
         )}
         <Option
           icon="hanger"
           title="Type it in"
           detail="Name it and pick a colour"
-          onPress={() => go(async () => ({ source: "manual" }))}
+          onPress={() => void go(async () => [{ source: "manual" }])}
           last
         />
+      </View>
 
-        {busy && <ActivityIndicator color={c.accent} />}
-        {error && <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: c.accent }}>{error}</Text>}
+      {busy && <ActivityIndicator color={c.accent} />}
+      {error && <Notice>{error}</Notice>}
 
-        <Eyebrow style={{ marginTop: Space.xl }}>Trips</Eyebrow>
-        <Rule strong />
+      <Eyebrow style={{ marginTop: Space.lg, color: c.ink }}>Trips</Eyebrow>
+      <View>
         <Option
-          icon="map"
+          icon="arch"
+          title="New trip"
+          detail="Where you’re going, and for how long"
+          onPress={() => router.replace("/new-trip")}
+        />
+        <Option
+          icon="file"
           title="Import an itinerary"
-          detail="Paste your travel agent’s Travefy link"
-          onPress={() => router.replace("/trip-settings")}
+          detail="From your travel agent’s Travefy link"
+          onPress={() => router.replace({ pathname: "/new-trip", params: { from: "link" } })}
           last={!trip}
         />
         {trip && (
@@ -139,9 +128,9 @@ export default function AddScreen() {
             last
           />
         )}
-        <Muted style={{ marginTop: Space.md }}>Everything stays on this phone.</Muted>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </View>
+      <Muted style={{ marginTop: Space.sm }}>Everything stays on this device.</Muted>
+    </Page>
   );
 }
 
@@ -160,13 +149,13 @@ function Option({
 }) {
   const c = usePalette();
   return (
-    <Row onPress={onPress} last={last} accessibilityLabel={title}>
-      <Icon name={icon} color={c.ink} size={22} strokeWidth={1.3} />
+    <Row onPress={onPress} {...(last ? { last } : {})} accessibilityLabel={title}>
+      <Icon name={icon} color={c.ink} size={22} strokeWidth={1.6} />
       <View style={{ flex: 1 }}>
-        <Serif size={19}>{title}</Serif>
+        <Strong>{title}</Strong>
         <Muted>{detail}</Muted>
       </View>
-      <Icon name="chevronRight" color={c.faint} size={16} strokeWidth={1.4} />
+      <Icon name="chevronRight" color={c.faint} size={16} strokeWidth={1.6} />
     </Row>
   );
 }

@@ -1,9 +1,9 @@
 import { countryName, dueSoon, requirementsFor, type Requirement } from "@trip/core";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, Text, View } from "react-native";
 
-import { Icon } from "@/components/icons";
+import { Tick } from "@/components/check";
 import {
   Body,
   Button,
@@ -65,8 +65,7 @@ export function Ready() {
       </View>
 
       <Eyebrow style={{ marginTop: Space.md }}>To do</Eyebrow>
-      <Rule strong />
-      {toDo.length === 0 && <Muted>Nothing left. Have a wonderful trip.</Muted>}
+      {toDo.length === 0 && <Muted>Nothing left to sort out.</Muted>}
       {toDo.map((r, i) => (
         <Task
           key={r.id}
@@ -90,15 +89,15 @@ export function Ready() {
                 gap: Space.md,
                 alignItems: "flex-start",
                 paddingVertical: 12,
-                borderBottomWidth: StyleSheet.hairlineWidth * 2,
+                borderBottomWidth: 1,
                 borderBottomColor: c.line,
               }}
             >
               <View style={{ width: 96 }}>
-                <Eyebrow style={{ fontSize: 9.5 }}>{countryName(country)}</Eyebrow>
-                <Strong style={{ fontSize: 14 }}>{r.title}</Strong>
+                <Eyebrow>{countryName(country)}</Eyebrow>
+                <Strong style={{ fontSize: 15, lineHeight: 19 }}>{r.title}</Strong>
               </View>
-              <Body style={{ flex: 1, fontSize: 12.5, lineHeight: 17, color: c.muted }}>{r.summary}</Body>
+              <Body style={{ flex: 1, fontSize: 14, lineHeight: 19, color: c.muted }}>{r.summary}</Body>
               <Tag tone={toneOf(r, !!done[r.id])}>{labelOf(r, !!done[r.id])}</Tag>
             </View>
           )),
@@ -144,7 +143,7 @@ function Task({
         flexDirection: "row",
         gap: Space.md,
         paddingVertical: 14,
-        borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth * 2,
+        borderBottomWidth: last ? 0 : 1,
         borderBottomColor: c.line,
         opacity: done ? 0.55 : 1,
       }}
@@ -154,29 +153,25 @@ function Task({
         accessibilityState={{ checked: done }}
         accessibilityLabel={`Mark ${r.title} done`}
         onPress={onToggle}
-        hitSlop={12}
-        style={{
-          width: 22,
-          height: 22,
-          borderRadius: 11,
-          borderWidth: 1,
-          borderColor: done ? c.ink : c.faint,
-          backgroundColor: done ? c.ink : "transparent",
-          alignItems: "center",
-          justifyContent: "center",
-          marginTop: 1,
-        }}
+        hitSlop={10}
+        style={{ alignSelf: "flex-start" }}
       >
-        {done && <Icon name="check" color={c.paper} size={13} strokeWidth={2.4} />}
+        <Tick on={done} />
       </Pressable>
       <View style={{ flex: 1, gap: 4 }}>
         <Strong style={{ textDecorationLine: done ? "line-through" : "none" }}>{r.title}</Strong>
         {when && <Tag tone={r.status === "todo" ? "soon" : "check"}>{when}</Tag>}
-        <Body style={{ fontSize: 13.5, lineHeight: 19, color: c.muted }}>{r.summary}</Body>
+        <Body style={{ fontSize: 15, lineHeight: 21, color: c.muted }}>{r.summary}</Body>
         {r.sources.map((s) => (
           <Pressable key={s.url} accessibilityRole="link" onPress={() => Linking.openURL(s.url)}>
             <Text
-              style={{ fontFamily: Fonts.body, fontSize: 12, color: c.ink, textDecorationLine: "underline" }}
+              style={{
+                fontFamily: Fonts.body,
+                fontSize: 14,
+                lineHeight: 20,
+                color: c.ink,
+                textDecorationLine: "underline",
+              }}
             >
               {s.title}
             </Text>

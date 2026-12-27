@@ -7,6 +7,11 @@ export async function storeImage(uri: string): Promise<string> {
   return uri;
 }
 
+/** A copy small enough to keep. Photos on the phone are already compressed when they're picked. */
+export async function shrink(uri: string): Promise<string> {
+  return uri;
+}
+
 export function useImageUri(ref: string | null | undefined): string | null {
   return ref ?? null;
 }

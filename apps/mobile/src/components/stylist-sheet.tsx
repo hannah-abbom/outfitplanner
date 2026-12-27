@@ -10,23 +10,28 @@ import {
   type TripDay,
 } from "@trip/core";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/icons";
+import { Arrive } from "@/components/motion";
 import { PieceThumb } from "@/components/piece";
-import { Body, Button, Chip, Eyebrow, Muted, Rule, Segmented, Serif, Title } from "@/components/ui";
-import { Fonts, Radius, Space, usePalette } from "@/constants/theme";
+import {
+  Body,
+  Button,
+  Chip,
+  Eyebrow,
+  Field,
+  Hand,
+  Muted,
+  Notice,
+  Rule,
+  Segmented,
+  Serif,
+  Strong,
+  Title,
+} from "@/components/ui";
+import { Fonts, MAX_WIDTH, Space, usePalette } from "@/constants/theme";
 import { dayLabel } from "@/lib/format";
 import { getStylist, stylistErrorText, type Sample } from "@/lib/stylist";
 import { useTrip } from "@/state/trip-store";
@@ -147,7 +152,9 @@ export function StylistSheet({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={close}>
-      <View style={{ flex: 1, backgroundColor: c.paper }}>
+      <View
+        style={{ flex: 1, backgroundColor: c.paper, width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center" }}
+      >
         <ScrollView
           contentContainerStyle={{
             padding: Space.xl,
@@ -167,7 +174,7 @@ export function StylistSheet({
                 height: 44,
                 borderRadius: 22,
                 borderWidth: 1,
-                borderColor: c.line,
+                borderColor: c.ink,
                 alignItems: "center",
                 justifyContent: "center",
               }}
@@ -209,29 +216,16 @@ export function StylistSheet({
                     : "Every day already has a look. Choose Whole trip to start over."}
               </Muted>
               <Eyebrow style={{ marginTop: Space.sm }}>Anything to keep in mind?</Eyebrow>
-              <TextInput
+              <Field
                 value={wish}
                 onChangeText={setWish}
-                placeholder="e.g. Dressy dinners in Cape Town, no heels on safari"
-                placeholderTextColor={c.faint}
+                placeholder="e.g. Dressy dinners in the city, no heels on safari"
                 multiline
                 maxLength={500}
                 accessibilityLabel="Anything to keep in mind"
-                style={{
-                  fontFamily: Fonts.body,
-                  fontSize: 15,
-                  color: c.ink,
-                  borderWidth: 1,
-                  borderColor: c.line,
-                  borderRadius: Radius.sm,
-                  padding: 12,
-                  minHeight: 72,
-                  textAlignVertical: "top",
-                }}
+                style={{ minHeight: 84, paddingVertical: 12, textAlignVertical: "top" }}
               />
-              {phase.kind === "error" && (
-                <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: c.accent }}>{phase.text}</Text>
-              )}
+              {phase.kind === "error" && <Notice>{phase.text}</Notice>}
               <Button
                 label="Suggest looks"
                 kind="accent"
@@ -264,14 +258,13 @@ export function StylistSheet({
               {phase.answer.looks.map((look, n) => {
                 const off = !!skip[look.date];
                 return (
-                  <Animated.View
+                  <Arrive
                     key={look.date}
-                    entering={FadeInDown.delay(Math.min(n, 8) * 70)
-                      .springify()
-                      .damping(16)}
+                    by="rise"
+                    delay={Math.min(n, 8) * 70}
                     style={{
                       borderTopWidth: 1,
-                      borderTopColor: c.ink,
+                      borderTopColor: c.drawn,
                       paddingTop: Space.md,
                       gap: Space.sm,
                       opacity: off ? 0.45 : 1,
@@ -296,12 +289,12 @@ export function StylistSheet({
                       if (!pieces.length) return null;
                       return (
                         <View key={slot} style={{ gap: 6 }}>
-                          <Eyebrow style={{ fontSize: 9.5 }}>{slot === "day" ? "Day" : "Evening"}</Eyebrow>
+                          <Eyebrow>{slot === "day" ? "Day" : "Evening"}</Eyebrow>
                           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                             {pieces.map((p) => (
                               <View key={p.id} style={{ width: 64, gap: 4 }}>
                                 <PieceThumb item={p} width={64} />
-                                <Muted numberOfLines={2} style={{ fontSize: 11, lineHeight: 14 }}>
+                                <Muted numberOfLines={2} style={{ fontSize: 12, lineHeight: 15 }}>
                                   {p.name}
                                 </Muted>
                               </View>
@@ -310,12 +303,8 @@ export function StylistSheet({
                         </View>
                       );
                     })}
-                    {!!look.why && (
-                      <Serif size={16} style={{ color: c.muted }}>
-                        {look.why}
-                      </Serif>
-                    )}
-                  </Animated.View>
+                    {!!look.why && <Hand size={22}>{look.why}</Hand>}
+                  </Arrive>
                 );
               })}
 
@@ -328,13 +317,11 @@ export function StylistSheet({
                       key={m.name}
                       style={{
                         paddingVertical: 10,
-                        borderBottomWidth: StyleSheet.hairlineWidth * 2,
+                        borderBottomWidth: 1,
                         borderBottomColor: c.line,
                       }}
                     >
-                      <Text style={{ fontFamily: Fonts.medium, fontSize: 15, color: c.accent }}>
-                        {m.name}
-                      </Text>
+                      <Text style={{ fontFamily: Fonts.medium, fontSize: 15, color: c.ink }}>{m.name}</Text>
                       <Muted>{[m.for, m.why].filter(Boolean).join(" · ")}</Muted>
                     </View>
                   ))}
@@ -389,14 +376,14 @@ function Trends() {
           key={tr.id}
           style={{
             paddingVertical: 10,
-            borderBottomWidth: StyleSheet.hairlineWidth * 2,
+            borderBottomWidth: 1,
             borderBottomColor: c.line,
             gap: 2,
           }}
         >
-          <Serif size={17}>{tr.name}</Serif>
+          <Strong>{tr.name}</Strong>
           <Muted>{tr.wear}</Muted>
-          <Text style={{ fontFamily: Fonts.body, fontSize: 11.5, color: c.faint }}>
+          <Text style={{ fontFamily: Fonts.body, fontSize: 13, lineHeight: 18, color: c.faint }}>
             {tr.sources.map((s) => s.title).join(" · ")}
           </Text>
         </View>

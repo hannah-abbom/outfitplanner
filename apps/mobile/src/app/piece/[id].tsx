@@ -11,22 +11,15 @@ import {
 } from "@trip/core";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, Text, View } from "react-native";
 
-import { Close } from "@/components/close";
+import { Page } from "@/components/page";
 import { StickerMaker } from "@/components/sticker-maker";
-import { Button, Chip, Eyebrow, Muted, Segmented, Title } from "@/components/ui";
-import { Fonts, Radius, Space, usePalette } from "@/constants/theme";
+import { Button, Chip, Eyebrow, Field, Muted, Segmented } from "@/components/ui";
+import { Fonts, Space, usePalette } from "@/constants/theme";
 import { takeDraft } from "@/lib/capture";
-import { storeImage } from "@/lib/images";
+import { keepImage } from "@/lib/keep";
 import { newId, useStore } from "@/state/trip-store";
-
-/** Inline images (a sticker just made, a photo just picked) are stored before the piece is saved. */
-async function keep(src: string | null | undefined): Promise<string | null> {
-  if (!src) return null;
-  return src.startsWith("data:") || src.startsWith("blob:") ? storeImage(src) : src;
-}
 
 const TAG_LABEL: Record<StyleTag, string> = {
   casual: "Casual",
@@ -40,7 +33,6 @@ const TAG_LABEL: Record<StyleTag, string> = {
 export default function PieceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const c = usePalette();
-  const insets = useSafeAreaInsets();
   const { closet, savePiece, removePiece } = useStore();
   const existing = closet.find((i) => i.id === id);
 
@@ -85,194 +77,159 @@ export default function PieceScreen() {
     }));
   };
 
-  const input = {
-    fontFamily: Fonts.body,
-    fontSize: 15,
-    color: c.ink,
-    borderWidth: 1,
-    borderColor: c.line,
-    borderRadius: Radius.sm,
-    paddingHorizontal: 12,
-    minHeight: 44,
-  } as const;
   const valid = item.name.trim().length > 0;
   const [saving, setSaving] = useState(false);
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={{ flex: 1, backgroundColor: c.paper }}
-    >
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          padding: Space.xl,
-          paddingTop: Space.xl + (Platform.OS === "android" ? insets.top : 0),
-          paddingBottom: insets.bottom + 40,
-          gap: Space.md,
-        }}
-      >
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Title>{existing ? "Edit piece" : "New piece"}</Title>
-          <Close />
-        </View>
+    <Page title={existing ? "Edit piece" : "New piece"}>
+      <StickerMaker
+        item={item}
+        auto={!existing}
+        onChange={(images, color) =>
+          setItem((i) => ({
+            ...i,
+            ...images,
+            color: i.color ?? (touched.has("color") ? null : (color ?? null)),
+          }))
+        }
+      />
+      {!item.image && <Muted style={{ textAlign: "center" }}>No photo yet: drawn in its colour.</Muted>}
 
-        <StickerMaker
-          item={item}
-          auto={!existing}
-          onChange={(images) => setItem((i) => ({ ...i, ...images }))}
-        />
-        {!item.image && <Muted style={{ textAlign: "center" }}>No photo yet: drawn in its colour.</Muted>}
+      <Eyebrow style={{ marginTop: Space.sm }}>Name</Eyebrow>
+      <Field
+        value={item.name}
+        onChangeText={rename}
+        placeholder="e.g. Ivory linen shirt"
+        accessibilityLabel="Name"
+        style={{ fontFamily: Fonts.title, fontSize: 24, minHeight: 58 }}
+      />
 
-        <Eyebrow style={{ marginTop: Space.sm }}>Name</Eyebrow>
-        <TextInput
-          value={item.name}
-          onChangeText={rename}
-          placeholder="e.g. Ivory linen shirt"
-          placeholderTextColor={c.faint}
-          accessibilityLabel="Name"
-          style={[input, { fontFamily: Fonts.serif, fontSize: 22, minHeight: 52 }]}
-        />
+      <Eyebrow style={{ marginTop: Space.sm }}>What it is</Eyebrow>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {CATEGORIES.map((k: Category) => (
+          <Chip
+            key={k}
+            label={CATEGORY_LABEL[k]}
+            on={item.category === k}
+            onPress={() => set("category", k)}
+          />
+        ))}
+      </View>
 
-        <Eyebrow style={{ marginTop: Space.sm }}>What it is</Eyebrow>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {CATEGORIES.map((k: Category) => (
-            <Chip
-              key={k}
-              label={CATEGORY_LABEL[k]}
-              on={item.category === k}
-              onPress={() => set("category", k)}
+      <Eyebrow style={{ marginTop: Space.sm }}>Colour{item.color ? ` · ${item.color}` : ""}</Eyebrow>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {Object.entries(COLORS).map(([name, hex]) => {
+          const on = item.color === name;
+          return (
+            <Pressable
+              key={name}
+              accessibilityRole="button"
+              accessibilityLabel={name}
+              accessibilityState={{ selected: on }}
+              onPress={() => set("color", on ? null : name)}
+              hitSlop={4}
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                backgroundColor: hex,
+                borderWidth: on ? 3 : 1,
+                borderColor: on ? c.accent : c.drawn,
+              }}
             />
-          ))}
-        </View>
+          );
+        })}
+      </View>
 
-        <Eyebrow style={{ marginTop: Space.sm }}>Colour{item.color ? ` · ${item.color}` : ""}</Eyebrow>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {Object.entries(COLORS).map(([name, hex]) => {
-            const on = item.color === name;
-            return (
-              <Pressable
-                key={name}
-                accessibilityRole="button"
-                accessibilityLabel={name}
-                accessibilityState={{ selected: on }}
-                onPress={() => set("color", on ? null : name)}
-                hitSlop={4}
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 16,
-                  backgroundColor: hex,
-                  borderWidth: on ? 2 : 1,
-                  borderColor: on ? c.accent : c.line,
-                }}
-              />
-            );
-          })}
-        </View>
+      <Eyebrow style={{ marginTop: Space.sm }}>Warmth</Eyebrow>
+      <Segmented<Warmth>
+        value={item.warmth}
+        onChange={(v) => set("warmth", v)}
+        options={[
+          { value: "light", label: "Light" },
+          { value: "mid", label: "Mid" },
+          { value: "warm", label: "Warm" },
+        ]}
+      />
 
-        <Eyebrow style={{ marginTop: Space.sm }}>Warmth</Eyebrow>
-        <Segmented<Warmth>
-          value={item.warmth}
-          onChange={(v) => set("warmth", v)}
-          options={[
-            { value: "light", label: "Light" },
-            { value: "mid", label: "Mid" },
-            { value: "warm", label: "Warm" },
-          ]}
-        />
+      <Eyebrow style={{ marginTop: Space.sm }}>Good for</Eyebrow>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {STYLE_TAGS.map((tag) => {
+          const on = item.tags.includes(tag);
+          return (
+            <Chip
+              key={tag}
+              label={TAG_LABEL[tag]}
+              on={on}
+              onPress={() => set("tags", on ? item.tags.filter((x) => x !== tag) : [...item.tags, tag])}
+            />
+          );
+        })}
+      </View>
 
-        <Eyebrow style={{ marginTop: Space.sm }}>Good for</Eyebrow>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {STYLE_TAGS.map((tag) => {
-            const on = item.tags.includes(tag);
-            return (
-              <Chip
-                key={tag}
-                label={TAG_LABEL[tag]}
-                on={on}
-                onPress={() => set("tags", on ? item.tags.filter((x) => x !== tag) : [...item.tags, tag])}
-              />
-            );
-          })}
-        </View>
+      <Eyebrow style={{ marginTop: Space.sm }}>Do you have it?</Eyebrow>
+      <Segmented<ClosetItem["status"]>
+        value={item.status}
+        onChange={(v) => set("status", v)}
+        options={[
+          { value: "owned", label: "I have it" },
+          { value: "to-get", label: "To get" },
+        ]}
+      />
 
-        <Eyebrow style={{ marginTop: Space.sm }}>Do you have it?</Eyebrow>
-        <Segmented<ClosetItem["status"]>
-          value={item.status}
-          onChange={(v) => set("status", v)}
-          options={[
-            { value: "owned", label: "I have it" },
-            { value: "to-get", label: "To get" },
-          ]}
-        />
+      <Eyebrow style={{ marginTop: Space.sm }}>Note</Eyebrow>
+      <Field
+        value={item.note ?? ""}
+        onChangeText={(v) => set("note", v.trim() ? v : null)}
+        placeholder="e.g. For Cape Town, or goes with the blue trikini"
+        accessibilityLabel="Note"
+      />
+      <Muted>The stylist reads this when it suggests looks.</Muted>
 
-        <Eyebrow style={{ marginTop: Space.sm }}>Note</Eyebrow>
-        <TextInput
-          value={item.note ?? ""}
-          onChangeText={(v) => set("note", v.trim() ? v : null)}
-          placeholder="e.g. For Cape Town, or goes with the blue trikini"
-          placeholderTextColor={c.faint}
-          accessibilityLabel="Note"
-          style={input}
-        />
-        <Muted style={{ marginTop: -4 }}>The stylist reads this when it suggests looks.</Muted>
+      <Eyebrow style={{ marginTop: Space.sm }}>Brand and link</Eyebrow>
+      <Field
+        value={item.brand ?? ""}
+        onChangeText={(v) => set("brand", v.trim() ? v : null)}
+        placeholder="Brand (optional)"
+        accessibilityLabel="Brand"
+      />
+      <Field
+        value={item.link ?? ""}
+        onChangeText={(v) => set("link", v.trim() ? v.trim() : null)}
+        placeholder="Product link (optional)"
+        autoCapitalize="none"
+        keyboardType="url"
+        accessibilityLabel="Product link"
+      />
 
-        <Eyebrow style={{ marginTop: Space.sm }}>Brand and link</Eyebrow>
-        <TextInput
-          value={item.brand ?? ""}
-          onChangeText={(v) => set("brand", v.trim() ? v : null)}
-          placeholder="Brand (optional)"
-          placeholderTextColor={c.faint}
-          accessibilityLabel="Brand"
-          style={input}
-        />
-        <TextInput
-          value={item.link ?? ""}
-          onChangeText={(v) => set("link", v.trim() ? v.trim() : null)}
-          placeholder="Product link (optional)"
-          placeholderTextColor={c.faint}
-          autoCapitalize="none"
-          keyboardType="url"
-          accessibilityLabel="Product link"
-          style={input}
-        />
-
-        <Button
-          label={saving ? "Saving" : existing ? "Save" : "Add to closet"}
-          disabled={!valid || saving}
-          onPress={async () => {
-            setSaving(true);
-            // Photos and stickers go to the device's image store; the closet keeps a short reference to them.
-            const [image, original] = await Promise.all([keep(item.image), keep(item.original)]);
-            savePiece({ ...item, image, original, name: item.name.trim() });
+      <Button
+        label={saving ? "Saving" : existing ? "Save" : "Add to closet"}
+        disabled={!valid || saving}
+        onPress={async () => {
+          setSaving(true);
+          // Photos and stickers go to the device's image store; the closet keeps a short reference to them.
+          const [image, original] = await Promise.all([keepImage(item.image), keepImage(item.original)]);
+          savePiece({ ...item, image, original, name: item.name.trim() });
+          router.back();
+        }}
+        style={{ marginTop: Space.md }}
+      />
+      {existing && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            removePiece(item.id);
             router.back();
           }}
-          style={{ marginTop: Space.md }}
-        />
-        {existing && (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              removePiece(item.id);
-              router.back();
-            }}
-            style={{ alignSelf: "center", padding: Space.md, minHeight: 44 }}
+          style={{ alignSelf: "center", padding: Space.md, minHeight: 44 }}
+        >
+          <Text
+            style={{ fontFamily: Fonts.body, fontSize: 15, color: c.ink, textDecorationLine: "underline" }}
           >
-            <Text
-              style={{
-                fontFamily: Fonts.medium,
-                fontSize: 12,
-                letterSpacing: 1.6,
-                textTransform: "uppercase",
-                color: c.accent,
-              }}
-            >
-              Remove from closet
-            </Text>
-          </Pressable>
-        )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+            Remove from closet
+          </Text>
+        </Pressable>
+      )}
+    </Page>
   );
 }

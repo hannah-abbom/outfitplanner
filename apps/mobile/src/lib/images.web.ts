@@ -53,6 +53,32 @@ export async function storeImage(uri: string): Promise<string> {
   }
 }
 
+const LONGEST = 1400;
+
+/** A copy small enough to keep: a photo straight off a phone is several megabytes, and a closet has dozens. */
+export async function shrink(uri: string): Promise<string> {
+  try {
+    const img = new Image();
+    img.src = uri;
+    await img.decode();
+    const scale = LONGEST / Math.max(img.naturalWidth, img.naturalHeight);
+    if (scale >= 1) return uri;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return uri;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    // PNGs may be transparent already, so they stay PNGs.
+    return uri.startsWith("data:image/png")
+      ? canvas.toDataURL("image/png")
+      : canvas.toDataURL("image/jpeg", 0.86);
+  } catch {
+    return uri;
+  }
+}
+
 export function useImageUri(ref: string | null | undefined): string | null {
   const key = ref?.startsWith(PREFIX) ? ref.slice(PREFIX.length) : null;
   const [loaded, setLoaded] = useState<{ key: string; url: string | null } | null>(null);

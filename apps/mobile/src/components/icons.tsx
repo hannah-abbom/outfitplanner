@@ -25,7 +25,13 @@ export type IconName =
   | "camera"
   | "image"
   | "trash"
-  | "hanger";
+  | "hanger"
+  | "home"
+  | "looks"
+  | "wardrobe"
+  | "arch"
+  | "search"
+  | "pencil";
 
 /** Stroke icons drawn on a 24-unit grid, colored by `color`. */
 export function Icon({
@@ -166,6 +172,17 @@ export function Icon({
           {...p}
         />
       )}
+      {name === "home" && <Path d="M4 11L12 4l8 7v9H4z" {...p} />}
+      {name === "looks" && <Path d="M12 9a2.5 2.5 0 1 1 2.5-2.5M12 9v2L3 17h18l-9-6" {...p} />}
+      {name === "wardrobe" && <Path d="M5 3h14v18H5zM12 3v18M10 12h.01M14 12h.01" {...p} />}
+      {name === "arch" && <Path d="M8 21V8a4 4 0 0 1 8 0v13z" {...p} />}
+      {name === "search" && (
+        <>
+          <Circle cx={11} cy={11} r={6.5} {...p} />
+          <Path d="M16 16l5 5" {...p} />
+        </>
+      )}
+      {name === "pencil" && <Path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z" {...p} />}
       {name === "snow" && (
         <>
           <Path d="M20 17.58A5 5 0 0 0 18 8h-1.26A8 8 0 1 0 4 16.25" {...p} />

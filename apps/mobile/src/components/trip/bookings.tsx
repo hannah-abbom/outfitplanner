@@ -1,11 +1,11 @@
 import { dateOf, type Flight, type Gap, type IsoDate, type Stay } from "@trip/core";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
 import { Icon, type IconName } from "@/components/icons";
-import { Chip, Eyebrow, Mono, Muted, Row, Rule, Serif } from "@/components/ui";
-import { Fonts, Space, usePalette } from "@/constants/theme";
+import { Chip, Eyebrow, Mono, Muted, Row, Strong, Tag } from "@/components/ui";
+import { Space, usePalette } from "@/constants/theme";
 import { dayLabel, nights } from "@/lib/format";
 import { useTrip } from "@/state/trip-store";
 
@@ -65,7 +65,6 @@ export function Bookings() {
         return (
           <View key={date} style={{ marginTop: Space.md }}>
             <Eyebrow style={{ marginBottom: 6 }}>{dayLabel(date)}</Eyebrow>
-            <Rule strong />
             {mine.map((r, i) => {
               const last = i === mine.length - 1;
               if (r.kind === "flight") {
@@ -102,10 +101,8 @@ export function Bookings() {
                 <Row key={`gap-${g.date}-${g.airport}`} last={last}>
                   <Icon name="alert" color={c.accent} size={20} strokeWidth={1.4} />
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: Fonts.medium, fontSize: 15, color: c.accent }}>
-                      No transfer booked
-                    </Text>
-                    <Muted>
+                    <Tag tone="todo">No transfer</Tag>
+                    <Muted style={{ marginTop: 4 }}>
                       {g.airport} airport to {g.stayName}. Ask the hotel or your agent.
                     </Muted>
                   </View>
@@ -139,9 +136,7 @@ function Line({
     <Row onPress={onPress} last={last}>
       <Icon name={icon} color={c.ink} size={20} strokeWidth={1.3} />
       <View style={{ flex: 1 }}>
-        <Serif size={18} numberOfLines={2}>
-          {title}
-        </Serif>
+        <Strong numberOfLines={2}>{title}</Strong>
         <Muted>{detail}</Muted>
       </View>
       {pdf && <Mono>PDF</Mono>}
