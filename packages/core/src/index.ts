@@ -27,7 +27,12 @@ export {
 export * from "./closet";
 export { garmentOf, isStriped, type Garment } from "./garment";
 export { whatsLeft, type LeftItem, type TripProgress } from "./left";
-export * from "./trends";
+export * from "./trend-model";
+export * from "./trend-merge";
+export * from "./trend-match";
+export * from "./trend-grade";
+export * from "./trend-read";
+export { TRENDS } from "./trends";
 export * from "./stylist";
 export * from "./stylist-grade";
 export { SEED_POINTS, pieceMask, dropSpecks, countPieces } from "./piece-mask";
